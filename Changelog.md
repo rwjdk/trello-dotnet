@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2.8.7 (1st of December 2026)
+#### TrelloClient
+- Changed `GetTokenMemberAsync` to use `/members/me` so header authentication keeps the token out of the URL.
+
+---
+
 ## 2.8.6 (1st of December 2026)
 #### TrelloClient
 - Fixed a credential leak in `TrelloApiException.Message` when a Trello API error response echoed the configured API key or token.

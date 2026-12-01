@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text;
 using TrelloDotNet.Model;
+using TrelloDotNet.Model.Options;
+using TrelloDotNet.Model.Options.GetMemberOptions;
 
 namespace TrelloDotNet.Tests.UnitTests;
 
@@ -89,6 +91,39 @@ public class CredentialsModeTests
         Assert.Contains("oauth_token=\"token\"", request.AuthorizationParameter, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(false, "")]
+    [InlineData(true, "?fields=fullName")]
+    public async Task GetTokenMemberAsync_UsesMembersMeInHeaderMode(bool includeOptions, string expectedQuery)
+    {
+        RecordingHandler handler = new RecordingHandler();
+        using HttpClient httpClient = new HttpClient(handler);
+        TrelloClient client = new TrelloClient("key", "token", new TrelloClientOptions
+        {
+            SendCredentialsMode = SendCredentialsMode.Header
+        }, httpClient);
+
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        if (includeOptions)
+        {
+            await client.GetTokenMemberAsync(new GetMemberOptions
+            {
+                MemberFields = new MemberFields(MemberFieldsType.FullName)
+            }, cancellationToken);
+        }
+        else
+        {
+            await client.GetTokenMemberAsync(cancellationToken);
+        }
+
+        RecordedRequest request = Assert.Single(handler.Requests);
+        Assert.Equal("/1/members/me", request.Path);
+        Assert.Equal(expectedQuery, request.Query);
+        Assert.Equal("OAuth", request.AuthorizationScheme);
+        Assert.Contains("oauth_consumer_key=\"key\"", request.AuthorizationParameter, StringComparison.Ordinal);
+        Assert.Contains("oauth_token=\"token\"", request.AuthorizationParameter, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task GetCardAsync_MasksCredentialsEchoedInNotFoundResponse()
     {
@@ -114,6 +149,7 @@ public class CredentialsModeTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests.Add(new RecordedRequest(
+                request.RequestUri?.AbsolutePath ?? string.Empty,
                 request.RequestUri?.Query ?? string.Empty,
                 request.Headers.Authorization?.Scheme,
                 request.Headers.Authorization?.Parameter));
@@ -127,5 +163,5 @@ public class CredentialsModeTests
         }
     }
 
-    private sealed record RecordedRequest(string Query, string? AuthorizationScheme, string? AuthorizationParameter);
+    private sealed record RecordedRequest(string Path, string Query, string? AuthorizationScheme, string? AuthorizationParameter);
 }

@@ -244,12 +244,7 @@ namespace TrelloDotNet
         /// <returns>The member that owns the token</returns>
         public async Task<Member> GetTokenMemberAsync(CancellationToken cancellationToken = default)
         {
-            if (_apiRequestController.UsesOAuth2)
-            {
-                return await _apiRequestController.Get<Member>($"{UrlPaths.Members}/me", cancellationToken);
-            }
-
-            return await _apiRequestController.Get<Member>(GetUrlBuilder.GetTokenMember(_apiRequestController.Token), cancellationToken);
+            return await GetMemberAsync("me", cancellationToken);
         }
 
         /// <summary>
@@ -265,10 +260,7 @@ namespace TrelloDotNet
                 return await GetTokenMemberAsync(cancellationToken);
             }
 
-            string suffix = _apiRequestController.UsesOAuth2
-                ? $"{UrlPaths.Members}/me"
-                : GetUrlBuilder.GetTokenMember(_apiRequestController.Token);
-            return await _apiRequestController.Get<Member>(suffix, cancellationToken, options.GetParameters());
+            return await _apiRequestController.Get<Member>(GetUrlBuilder.GetMember("me"), cancellationToken, options.GetParameters());
         }
 
         /// <summary>
