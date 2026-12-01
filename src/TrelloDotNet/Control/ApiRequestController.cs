@@ -351,7 +351,18 @@ namespace TrelloDotNet.Control
                 return await toRetry(retryCount);
             }
 
-            throw new TrelloApiException($"{responseContent} [{statusCodeAsInteger}: {statusCode}]", FormatExceptionUrlAccordingToClientOptions(uri.AbsoluteUri), statusCode); //Content is assumed Error Message       
+            string errorMessage = MaskCredential(MaskCredential(responseContent, _apiKey), _token);
+            throw new TrelloApiException($"{errorMessage} [{statusCodeAsInteger}: {statusCode}]", FormatExceptionUrlAccordingToClientOptions(uri.AbsoluteUri), statusCode);
+        }
+
+        private static string MaskCredential(string message, string credential)
+        {
+            if (string.IsNullOrEmpty(credential))
+            {
+                return message;
+            }
+
+            return message.Replace(Uri.EscapeDataString(credential), "XXXXX").Replace(credential, "XXXXX");
         }
 
         private int GetQueryStringCredentialPrefixLength()

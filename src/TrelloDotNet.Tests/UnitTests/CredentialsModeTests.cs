@@ -89,7 +89,25 @@ public class CredentialsModeTests
         Assert.Contains("oauth_token=\"token\"", request.AuthorizationParameter, StringComparison.Ordinal);
     }
 
-    private sealed class RecordingHandler : HttpMessageHandler
+    [Fact]
+    public async Task GetCardAsync_MasksCredentialsEchoedInNotFoundResponse()
+    {
+        const string apiKey = "test-api-key";
+        const string token = "test-api-token";
+        using HttpClient httpClient = new HttpClient(new RecordingHandler(
+            HttpStatusCode.NotFound, $"Card not found. Request credentials: key={apiKey}&token={token}"));
+        TrelloClient client = new TrelloClient(apiKey, token, httpClient: httpClient);
+
+        TrelloApiException exception = await Assert.ThrowsAsync<TrelloApiException>(() =>
+            client.GetCardAsync("https://trello.com/c/abc12345/example", TestContext.Current.CancellationToken));
+
+        Assert.Equal(HttpStatusCode.NotFound, exception.ErrorCode);
+        Assert.Equal("Card not found. Request credentials: key=XXXXX&token=XXXXX [404: NotFound]", exception.Message);
+        Assert.DoesNotContain(apiKey, exception.DataSentToTrello, StringComparison.Ordinal);
+        Assert.DoesNotContain(token, exception.DataSentToTrello, StringComparison.Ordinal);
+    }
+
+    private sealed class RecordingHandler(HttpStatusCode statusCode = HttpStatusCode.OK, string responseContent = "{}") : HttpMessageHandler
     {
         public List<RecordedRequest> Requests { get; } = new();
 
@@ -100,10 +118,9 @@ public class CredentialsModeTests
                 request.Headers.Authorization?.Scheme,
                 request.Headers.Authorization?.Parameter));
 
-            const string json = "{}";
-            HttpResponseMessage response = new HttpResponseMessage(HttpStatusCode.OK)
+            HttpResponseMessage response = new HttpResponseMessage(statusCode)
             {
-                Content = new StringContent(json, Encoding.UTF8, "application/json")
+                Content = new StringContent(responseContent, Encoding.UTF8, "application/json")
             };
 
             return Task.FromResult(response);

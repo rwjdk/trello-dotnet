@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2.8.6 (1st of December 2026)
+#### TrelloClient
+- Fixed a credential leak in `TrelloApiException.Message` when a Trello API error response echoed the configured API key or token.
+
+---
+
 ## 2.8.5 (2nd of November 2026)
 #### TrelloClient
 - Fixed long comments failing with HTTP 414 by sending comment text in the JSON body when adding or updating comments.
