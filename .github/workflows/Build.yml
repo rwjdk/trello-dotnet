@@ -71,6 +71,8 @@ jobs:
       with:
         user: rwjdk
     - name: Publish to NuGet if needed
-      run: dotnet nuget push "src/TrelloDotNet/bin/Release/TrelloDotNet.*.nupkg" --source 'https://api.nuget.org/v3/index.json' --api-key "$NUGET_API_KEY" --skip-duplicate
+      run: |
+        version=$(dotnet msbuild src/TrelloDotNet/TrelloDotNet.csproj -getProperty:Version -property:Configuration=Release)
+        dotnet nuget push "src/TrelloDotNet/bin/Release/TrelloDotNet.${version}.nupkg" --source 'https://api.nuget.org/v3/index.json' --api-key "$NUGET_API_KEY" --skip-duplicate --no-symbols
       env:
         NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}

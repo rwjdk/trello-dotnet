@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 2.8.8 (1st of December 2026)
+#### General
+- Corrected NuGet publishing to upload the main package for the configured version.
+
+---
+
 ## 2.8.7 (1st of December 2026)
 #### TrelloClient
 - Changed `GetTokenMemberAsync` to use `/members/me` so header authentication keeps the token out of the URL.
