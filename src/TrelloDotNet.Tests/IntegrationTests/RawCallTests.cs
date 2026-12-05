@@ -10,8 +10,11 @@ public class RawCallTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Tr
     [Fact]
     public async Task RawExceptionThrowsIncludeUrlButMaskCredentials()
     {
+        SendCredentialsMode originalCredentialsMode = TrelloClient.Options.SendCredentialsMode;
+        ApiCallExceptionOption originalExceptionOption = TrelloClient.Options.ApiCallExceptionOption;
         try
         {
+            TrelloClient.Options.SendCredentialsMode = SendCredentialsMode.QueryString;
             TrelloClient.Options.ApiCallExceptionOption = ApiCallExceptionOption.IncludeUrlButMaskCredentials;
             await TrelloClient.GetAsync("xyz", cancellationToken: TestCancellationToken);
         }
@@ -19,6 +22,11 @@ public class RawCallTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Tr
         {
             //Empty
             Assert.Contains("XXXXXXXXXX", e.DataSentToTrello);
+        }
+        finally
+        {
+            TrelloClient.Options.SendCredentialsMode = originalCredentialsMode;
+            TrelloClient.Options.ApiCallExceptionOption = originalExceptionOption;
         }
     }
 
