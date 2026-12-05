@@ -115,6 +115,14 @@ public class GetUrlBuilderTests
     }
 
     [Fact]
+    public void EmptyOptionsProduceNoQueryString()
+    {
+        Assert.Equal("boards/board1", GetUrlBuilder.GetBoard("board1", new GetBoardOptions()));
+        Assert.Equal("cards/card1", GetUrlBuilder.GetCard("card1", new GetCardOptions()));
+        Assert.Equal("lists/list1", GetUrlBuilder.GetList("list1", new GetListOptions()));
+    }
+
+    [Fact]
     public void MemberRoutesBuildExpectedPaths()
     {
         Assert.Equal("boards/board1/members/", GetUrlBuilder.GetMembersOfBoard("board1"));

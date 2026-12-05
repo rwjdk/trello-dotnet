@@ -69,7 +69,7 @@ namespace TrelloDotNet
             }
 
             options.AdjustFieldsBasedOnSelectedOptions();
-            StringBuilder parametersAsString = ApiRequestController.GetParametersAsString(options.GetParameters(false)).Replace("&", "?", 0, 1);
+            string parametersAsString = GetUrlBuilder.FormatOptionsQueryString(options.GetParameters(false));
             List<Card> cards = await ExecuteBatchedRequestAsync<Card>(ids.Select(id => $"/{UrlPaths.Cards}/{id}{parametersAsString}").ToList(), cancellationToken);
             cards = FilterCards(cards, options.FilterConditions);
             return OrderCards(cards, options.OrderBy);
@@ -100,7 +100,7 @@ namespace TrelloDotNet
                 return await GetBoardsAsync(ids, cancellationToken);
             }
 
-            StringBuilder parametersAsString = ApiRequestController.GetParametersAsString(options.GetParameters()).Replace("&", "?", 0, 1);
+            string parametersAsString = GetUrlBuilder.FormatOptionsQueryString(options.GetParameters());
             return await ExecuteBatchedRequestAsync<Board>(ids.Select(id => $"/{UrlPaths.Boards}/{id}{parametersAsString}").ToList(), cancellationToken);
         }
 

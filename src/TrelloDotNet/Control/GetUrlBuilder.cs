@@ -411,17 +411,29 @@ namespace TrelloDotNet.Control
 
         private static string AddGetCardOptions(GetCardOptions options, bool multipleObjects)
         {
-            return options != null ? ApiRequestController.GetParametersAsString(options.GetParameters(multipleObjects)).Replace("&", "?", 0, 1).ToString() : string.Empty;
+            return options != null ? FormatOptionsQueryString(options.GetParameters(multipleObjects)) : string.Empty;
         }
 
         private static string AddGetBoardOptions(GetBoardOptions options)
         {
-            return options != null ? ApiRequestController.GetParametersAsString(options.GetParameters()).Replace("&", "?", 0, 1).ToString() : string.Empty;
+            return options != null ? FormatOptionsQueryString(options.GetParameters()) : string.Empty;
         }
 
         private static string AddGetListOptions(GetListOptions options)
         {
-            return options != null ? ApiRequestController.GetParametersAsString(options.GetParameters()).Replace("&", "?", 0, 1).ToString() : string.Empty;
+            return options != null ? FormatOptionsQueryString(options.GetParameters()) : string.Empty;
+        }
+
+        internal static string FormatOptionsQueryString(Model.QueryParameter[] parameters)
+        {
+            System.Text.StringBuilder sb = ApiRequestController.GetParametersAsString(parameters);
+            if (sb.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            sb[0] = '?';
+            return sb.ToString();
         }
     }
 }
