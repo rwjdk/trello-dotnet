@@ -13,14 +13,14 @@ namespace TrelloDotNet.Model.Webhook
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// Name of the Item
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Name)]
         [JsonInclude]
-        public string Name { get; private set; }
+        public string Name { get; internal set; }
 
         /// <summary>
         /// State of the item (incomplete or complete)
@@ -28,7 +28,7 @@ namespace TrelloDotNet.Model.Webhook
         [JsonPropertyName(Constants.TrelloIds.ChecklistFields.State)]
         [JsonInclude]
         [JsonConverter(typeof(EnumViaJsonPropertyConverter<ChecklistItemState>))]
-        public ChecklistItemState State { get; private set; }
+        public ChecklistItemState State { get; internal set; }
 
         internal static WebhookActionDataCheckItem CreateDummy()
         {

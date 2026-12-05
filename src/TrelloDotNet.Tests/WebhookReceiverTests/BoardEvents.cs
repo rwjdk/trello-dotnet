@@ -88,10 +88,10 @@ public class BoardEvents : TestBase
 #pragma warning restore CS0414
 
     [Fact]
-    public void BaseTest()
+    public async Task BaseTest()
     {
         WebhookDataReceiver receiver = new WebhookDataReceiver(TrelloClient);
-        receiver.ProcessJsonIntoEvents(string.Empty);
+        await receiver.ProcessJsonIntoEventsAsync(string.Empty);
         string json = GetJsonFromSampleFile("AddStartDate.json");
         WebhookNotificationBoard? eBoard = receiver.ConvertJsonToWebhookNotificationBoard(json);
 
@@ -145,16 +145,16 @@ public class BoardEvents : TestBase
         WebhookNotification? noMember = receiver.ConvertJsonToWebhookNotification(json);
         Assert.NotNull(noMember.Action);
 
-        SubscribeToEventsProcessAndWait(receiver, json);
+        await SubscribeToEventsProcessAndWaitAsync(receiver, json);
         AssertSmartEvents(); //None
         Assert.True(_basicEventOnUpdateCard);
     }
 
-    private void SubscribeToEventsProcessAndWait(WebhookDataReceiver receiver, string json)
+    private async Task SubscribeToEventsProcessAndWaitAsync(WebhookDataReceiver receiver, string json)
     {
         SubscribeToSmartEvents(receiver);
         SubscribeToBasicEvents(receiver);
-        receiver.ProcessJsonIntoEvents(json);
+        await receiver.ProcessJsonIntoEventsAsync(json);
         receiver.BasicEvents.FireEvent(WebhookAction.CreateDummy(WebhookActionTypes.UpdateCard));
         receiver.BasicEvents.FireEvent(WebhookAction.CreateDummy(WebhookActionTypes.AcceptEnterpriseJoinRequest));
         receiver.BasicEvents.FireEvent(WebhookAction.CreateDummy(WebhookActionTypes.AddAttachmentToCard));
@@ -230,12 +230,10 @@ public class BoardEvents : TestBase
         receiver.BasicEvents.FireEvent(WebhookAction.CreateDummy(WebhookActionTypes.UpdateCustomField));
         receiver.BasicEvents.FireEvent(WebhookAction.CreateDummy(WebhookActionTypes.UpdateCustomFieldItem));
         receiver.BasicEvents.FireEvent(WebhookAction.CreateDummy(WebhookActionTypes.MoveCardToList));
-
-        Thread.Sleep(500);
     }
 
     [Fact]
-    public void AddChecklist()
+    public async Task AddChecklist()
     {
         WebhookDataReceiver receiver = new WebhookDataReceiver(TrelloClient);
         string json = GetJsonFromSampleFile("AddChecklist.json");
@@ -254,14 +252,14 @@ public class BoardEvents : TestBase
         AssertData(data, PresentThings.Board, PresentThings.Card, PresentThings.Checklist);
         AssertOld(data.Old);
 
-        SubscribeToEventsProcessAndWait(receiver, json);
+        await SubscribeToEventsProcessAndWaitAsync(receiver, json);
 
         AssertSmartEvents();
         Assert.True(_basicEventOnAddChecklistToCard);
     }
 
     [Fact]
-    public void AddMemberToCard()
+    public async Task AddMemberToCard()
     {
         WebhookDataReceiver receiver = new WebhookDataReceiver(TrelloClient);
         string json = GetJsonFromSampleFile("AddMember.json");
@@ -280,14 +278,14 @@ public class BoardEvents : TestBase
         AssertData(data, PresentThings.Member, PresentThings.Board, PresentThings.Card);
         AssertOld(data.Old);
 
-        SubscribeToEventsProcessAndWait(receiver, json);
+        await SubscribeToEventsProcessAndWaitAsync(receiver, json);
 
         AssertSmartEvents(SmartEventsFired.MemberAddedToCard);
         Assert.True(_basicEventOnAddMemberToCard);
     }
 
     [Fact]
-    public void RemoveMemberFromCard()
+    public async Task RemoveMemberFromCard()
     {
         WebhookDataReceiver receiver = new WebhookDataReceiver(TrelloClient);
         string json = GetJsonFromSampleFile("RemoveMember.json");
@@ -306,14 +304,14 @@ public class BoardEvents : TestBase
         AssertData(data, PresentThings.Member, PresentThings.Board, PresentThings.Card);
         AssertOld(data.Old);
 
-        SubscribeToEventsProcessAndWait(receiver, json);
+        await SubscribeToEventsProcessAndWaitAsync(receiver, json);
 
         AssertSmartEvents(SmartEventsFired.MemberRemovedFromCard);
         Assert.True(_basicEventOnRemoveMemberFromCard);
     }
 
     [Fact]
-    public void MoveCardToList()
+    public async Task MoveCardToList()
     {
         WebhookDataReceiver receiver = new WebhookDataReceiver(TrelloClient);
         string json = GetJsonFromSampleFile("MoveCardFromListToList.json");
@@ -332,7 +330,7 @@ public class BoardEvents : TestBase
         AssertData(data, PresentThings.ListBefore, PresentThings.ListAfter, PresentThings.Board, PresentThings.Card);
         AssertOld(data.Old, OldDataPresent.ListId);
 
-        SubscribeToEventsProcessAndWait(receiver, json);
+        await SubscribeToEventsProcessAndWaitAsync(receiver, json);
 
         AssertSmartEvents(SmartEventsFired.CardMovedToNewList);
 
@@ -340,7 +338,7 @@ public class BoardEvents : TestBase
     }
 
     [Fact]
-    public void MarkDueAsComplete()
+    public async Task MarkDueAsComplete()
     {
         WebhookDataReceiver receiver = new WebhookDataReceiver(TrelloClient);
         string json = GetJsonFromSampleFile("MarkDueAsComplete.json");
@@ -359,7 +357,7 @@ public class BoardEvents : TestBase
         AssertData(data, PresentThings.Board, PresentThings.Card, PresentThings.List);
         AssertOld(data.Old, OldDataPresent.DueComplete);
 
-        SubscribeToEventsProcessAndWait(receiver, json);
+        await SubscribeToEventsProcessAndWaitAsync(receiver, json);
 
         AssertSmartEvents(SmartEventsFired.DueCardIsMarkedAsComplete);
 
@@ -367,7 +365,7 @@ public class BoardEvents : TestBase
     }
 
     [Fact]
-    public void AddLabelToCard()
+    public async Task AddLabelToCard()
     {
         WebhookDataReceiver receiver = new WebhookDataReceiver(TrelloClient);
         string json = GetJsonFromSampleFile("AddLabel_Part1.json");
@@ -386,7 +384,7 @@ public class BoardEvents : TestBase
         AssertData(data, PresentThings.Board, PresentThings.Card, PresentThings.Label);
         AssertOld(data.Old);
 
-        SubscribeToEventsProcessAndWait(receiver, json);
+        await SubscribeToEventsProcessAndWaitAsync(receiver, json);
 
         AssertSmartEvents(SmartEventsFired.LabelAddedToCard);
 
@@ -394,7 +392,7 @@ public class BoardEvents : TestBase
     }
 
     [Fact]
-    public void RemoveLabelFromCard()
+    public async Task RemoveLabelFromCard()
     {
         WebhookDataReceiver receiver = new WebhookDataReceiver(TrelloClient);
         string json = GetJsonFromSampleFile("RemoveLabel_Part1.json");
@@ -413,7 +411,7 @@ public class BoardEvents : TestBase
         AssertData(data, PresentThings.Board, PresentThings.Card, PresentThings.Label);
         AssertOld(data.Old);
 
-        SubscribeToEventsProcessAndWait(receiver, json);
+        await SubscribeToEventsProcessAndWaitAsync(receiver, json);
 
         AssertSmartEvents(SmartEventsFired.LabelRemovedFromCard);
 

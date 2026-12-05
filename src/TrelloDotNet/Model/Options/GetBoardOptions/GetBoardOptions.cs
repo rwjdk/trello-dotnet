@@ -106,17 +106,40 @@ namespace TrelloDotNet.Model.Options.GetBoardOptions
 
             if (TypesOfBoardsToInclude != GetBoardOptionsTypesOfBoardsToInclude.All)
             {
-                Enum[] selected = Enum.GetValues(TypesOfBoardsToInclude.GetType()).Cast<Enum>().Where(TypesOfBoardsToInclude.HasFlag).ToArray();
+                GetBoardOptionsTypesOfBoardsToInclude[] selected = Enum.GetValues<GetBoardOptionsTypesOfBoardsToInclude>().Where(x => TypesOfBoardsToInclude.HasFlag(x)).ToArray();
 
                 parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Filter, string.Join(",", selected.Select(x => x.GetJsonPropertyName()))));
             }
+            else if (Filter != GetBoardOptionsFilter.All)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Filter, Filter.GetJsonPropertyName()));
+            }
 
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Lists, IncludeLists.GetJsonPropertyName()));
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Organization, IncludeOrganization));
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Filter, Filter.GetJsonPropertyName()));
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Cards, IncludeCards.GetJsonPropertyName()));
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Labels, IncludeLabels ? "all" : "none"));
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.PluginData, IncludePluginData));
+            if (IncludeLists != GetBoardOptionsIncludeLists.None)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Lists, IncludeLists.GetJsonPropertyName()));
+            }
+
+            if (IncludeOrganization)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Organization, true));
+            }
+
+            if (IncludeCards != GetBoardOptionsIncludeCards.None)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Cards, IncludeCards.GetJsonPropertyName()));
+            }
+
+            if (IncludeLabels)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Labels, "all"));
+            }
+
+            if (IncludePluginData)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.PluginData, true));
+            }
+
             parameters.AddRange(AdditionalParameters);
 
             return parameters.ToArray();

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
 using TrelloDotNet.Control;
@@ -68,7 +69,7 @@ namespace TrelloDotNet
             }
 
             options.AdjustFieldsBasedOnSelectedOptions();
-            StringBuilder parametersAsString = ApiRequestController.GetParametersAsString(options.GetParameters(false)).Replace("&", "?", 0, 1);
+            string parametersAsString = GetUrlBuilder.FormatOptionsQueryString(options.GetParameters(false));
             List<Card> cards = await ExecuteBatchedRequestAsync<Card>(ids.Select(id => $"/{UrlPaths.Cards}/{id}{parametersAsString}").ToList(), cancellationToken);
             cards = FilterCards(cards, options.FilterConditions);
             return OrderCards(cards, options.OrderBy);
@@ -99,7 +100,7 @@ namespace TrelloDotNet
                 return await GetBoardsAsync(ids, cancellationToken);
             }
 
-            StringBuilder parametersAsString = ApiRequestController.GetParametersAsString(options.GetParameters()).Replace("&", "?", 0, 1);
+            string parametersAsString = GetUrlBuilder.FormatOptionsQueryString(options.GetParameters());
             return await ExecuteBatchedRequestAsync<Board>(ids.Select(id => $"/{UrlPaths.Boards}/{id}{parametersAsString}").ToList(), cancellationToken);
         }
 
@@ -135,10 +136,11 @@ namespace TrelloDotNet
         /// <exception cref="TrelloApiException">Thrown if any of the batch requests fail</exception>
         private async Task<List<T>> ExecuteBatchedRequestAsync<T>(List<string> urls, CancellationToken cancellationToken = default)
         {
+            JsonTypeInfo<T> typeInfo = (JsonTypeInfo<T>)TrelloJsonSerializerContext.Default.GetTypeInfo(typeof(T));
             BatchResultSummary batchResult = await GetBatchedRequestDataAsync(urls, cancellationToken);
             if (batchResult.ErrorCount == 0)
             {
-                return batchResult.Results.Select(x => x.StatusCode == 200 ? x.GetData<T>() : default).ToList();
+                return batchResult.Results.Select(x => x.StatusCode == 200 ? x.GetData(typeInfo) : default).ToList();
             }
 
             //Error scenario
@@ -162,7 +164,7 @@ namespace TrelloDotNet
                 throw new TrelloApiException($"{batchResult.ErrorCount} of {batchResult.Results.Count} batched results failed: {string.Join(" | ", errors)}", string.Empty, HttpStatusCode.Ambiguous);
             }
 
-            return batchResult.Results.Select(x => x.StatusCode == 200 ? x.GetData<T>() : default).ToList();
+            return batchResult.Results.Select(x => x.StatusCode == 200 ? x.GetData(typeInfo) : default).ToList();
         }
 
         /// <summary>
@@ -178,30 +180,87 @@ namespace TrelloDotNet
                 throw new ArgumentNullException(nameof(urls));
             }
 
-            List<BatchResultForUrl> batchResultForUrls = new List<BatchResultForUrl>();
-            while (batchResultForUrls.Count < urls.Count)
+            if (urls.Count == 0)
             {
-                List<string> urlsToProcessThisBatch = urls.Skip(batchResultForUrls.Count).Take(10).ToList();
-                List<string> preparedUrls = urlsToProcessThisBatch.Select(url => url.StartsWith("/") ? url : $"/{url}").ToList();
-                string json = await _apiRequestController.Get("batch", cancellationToken, 0, new QueryParameter(Constants.TrelloIds.QueryParameterNames.Urls, string.Join(",", preparedUrls)));
-                try
-                {
-                    List<BatchResultForUrl> results = JsonSerializer.Deserialize<List<BatchResultForUrl>>(json);
-                    //Attach URL to each result
-                    for (int i = 0; i < results.Count; i++)
-                    {
-                        results[i].Url = urls[i + batchResultForUrls.Count];
-                    }
+                return new BatchResultSummary(new List<BatchResultForUrl>());
+            }
 
-                    batchResultForUrls.AddRange(results);
-                }
-                catch
+            List<BatchResultForUrl> batchResultForUrls = new List<BatchResultForUrl>(urls.Count);
+            int chunkCount = (urls.Count + 9) / 10;
+            if (chunkCount == 1)
+            {
+                batchResultForUrls.AddRange(await FetchBatchChunkAsync(urls, 0, urls.Count, cancellationToken).ConfigureAwait(false));
+                return new BatchResultSummary(batchResultForUrls);
+            }
+
+            const int maxConcurrency = 4;
+            Task<List<BatchResultForUrl>>[] chunkTasks = new Task<List<BatchResultForUrl>>[chunkCount];
+            using (SemaphoreSlim gate = new SemaphoreSlim(maxConcurrency, maxConcurrency))
+            {
+                for (int chunkIndex = 0; chunkIndex < chunkCount; chunkIndex++)
                 {
-                    throw new TrelloApiException("Error deserializing Batched Request: " + json);
+                    int offset = chunkIndex * 10;
+                    int count = Math.Min(10, urls.Count - offset);
+                    chunkTasks[chunkIndex] = FetchBatchChunkWithGateAsync(gate, urls, offset, count, cancellationToken);
+                }
+
+                List<BatchResultForUrl>[] chunkResults = await Task.WhenAll(chunkTasks).ConfigureAwait(false);
+                foreach (List<BatchResultForUrl> results in chunkResults)
+                {
+                    batchResultForUrls.AddRange(results);
                 }
             }
 
             return new BatchResultSummary(batchResultForUrls);
+        }
+
+        private async Task<List<BatchResultForUrl>> FetchBatchChunkWithGateAsync(SemaphoreSlim gate, List<string> urls, int offset, int count, CancellationToken cancellationToken)
+        {
+            await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                return await FetchBatchChunkAsync(urls, offset, count, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }
+
+        private async Task<List<BatchResultForUrl>> FetchBatchChunkAsync(List<string> urls, int offset, int count, CancellationToken cancellationToken)
+        {
+            StringBuilder preparedUrls = new StringBuilder(count * 32);
+            for (int i = 0; i < count; i++)
+            {
+                if (i > 0)
+                {
+                    preparedUrls.Append(',');
+                }
+
+                string url = urls[offset + i];
+                if (!url.StartsWith("/", StringComparison.Ordinal))
+                {
+                    preparedUrls.Append('/');
+                }
+
+                preparedUrls.Append(url);
+            }
+
+            string json = await _apiRequestController.Get("batch", cancellationToken, 0, new QueryParameter(Constants.TrelloIds.QueryParameterNames.Urls, preparedUrls.ToString())).ConfigureAwait(false);
+            try
+            {
+                List<BatchResultForUrl> results = JsonSerializer.Deserialize(json, TrelloJsonSerializerContext.Default.ListBatchResultForUrl);
+                for (int i = 0; i < results.Count; i++)
+                {
+                    results[i].Url = urls[offset + i];
+                }
+
+                return results;
+            }
+            catch
+            {
+                throw new TrelloApiException("Error deserializing Batched Request: " + json);
+            }
         }
 
         /// <summary>
@@ -224,7 +283,7 @@ namespace TrelloDotNet
                 string json = await _apiRequestController.Get("batch", cancellationToken, 0, new QueryParameter(Constants.TrelloIds.QueryParameterNames.Urls, string.Join(",", preparedUrls)));
                 try
                 {
-                    List<BatchResultForUrl> results = JsonSerializer.Deserialize<List<BatchResultForUrl>>(json);
+                    List<BatchResultForUrl> results = JsonSerializer.Deserialize(json, TrelloJsonSerializerContext.Default.ListBatchResultForUrl);
 
                     //Attach URL to each result
                     for (int i = 0; i < results.Count; i++)

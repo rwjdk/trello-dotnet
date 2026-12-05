@@ -10,11 +10,12 @@ using TrelloDotNet.Model;
 using TrelloDotNet.Model.Options;
 using TrelloDotNet.Model.Options.AddCardFromTemplateOptions;
 using TrelloDotNet.Model.Options.AddCardOptions;
-using TrelloDotNet.Model.Options.AddCardToInboxOptions;
 using TrelloDotNet.Model.Options.CopyCardOptions;
 using TrelloDotNet.Model.Options.DueRecurrenceOptions;
+using TrelloDotNet.Model.Options.GetBoardOptions;
 using TrelloDotNet.Model.Options.GetCardOptions;
-using TrelloDotNet.Model.Options.GetInboxCardOptions;
+using TrelloDotNet.Model.Options.GetListOptions;
+using TrelloDotNet.Model.Options.GetMemberOptions;
 using TrelloDotNet.Model.Options.MirrorCardOptions;
 using TrelloDotNet.Model.Options.MoveCardToBoardOptions;
 using TrelloDotNet.Model.Options.MoveCardToListOptions;
@@ -176,97 +177,6 @@ namespace TrelloDotNet
         }
 
         /// <summary>
-        /// Creates a new card in the inbox list of the member who owns the Trello token, using the provided options.
-        /// </summary>
-        /// <param name="options">Options for the new inbox card, such as name, description, dates, checklists, attachments, and cover. <see cref="AddCardToInboxOptions"/></param>
-        /// <param name="cancellationToken">CancellationToken</param>
-        /// <returns>The created <see cref="Card"/> object in the inbox list.</returns>
-        [Obsolete("In June 2026 Trello Stopped working with the Inbox over API. It is unknown if this is a bug or intentional choice, but added this warning for people to be aware")]
-        public async Task<Card> AddCardToInboxAsync(AddCardToInboxOptions options, CancellationToken cancellationToken = default)
-        {
-            if (options == null)
-            {
-                throw new ArgumentNullException(nameof(options), $"{nameof(AddCardToInboxOptions)} cannot be null");
-            }
-
-            TokenMemberInbox inbox = await GetTokenMemberInboxAsync(cancellationToken);
-            if (inbox == null)
-            {
-                throw new TrelloApiException("Could not find your inbox", string.Empty);
-            }
-
-            Card input = new Card
-            {
-                ListId = inbox.ListId,
-                Name = options.Name,
-                Description = options.Description,
-                LabelIds = new List<string>(),
-                MemberIds = new List<string>(),
-            };
-
-            if (options.Start.HasValue)
-            {
-                input.Start = options.Start.Value;
-            }
-
-            if (options.Due.HasValue)
-            {
-                input.Due = options.Due.Value;
-            }
-
-            input.DueComplete = options.DueComplete;
-
-            if (options.Position.HasValue)
-            {
-                input.Position = options.Position.Value;
-            }
-            else
-            {
-                input.NamedPosition = options.NamedPosition;
-            }
-
-            if (options.LabelIds != null)
-            {
-                input.LabelIds = options.LabelIds.Distinct().ToList();
-            }
-
-            QueryParameter[] parameters = _queryParametersBuilder.GetViaQueryParameterAttributes(input);
-            Card addedCard = await _apiRequestController.Post<Card>($"{UrlPaths.Cards}", cancellationToken, parameters);
-
-            if (options.Checklists != null)
-            {
-                foreach (Checklist checklist in options.Checklists)
-                {
-                    checklist.NamedPosition = NamedPosition.Bottom;
-                    await AddChecklistAsync(addedCard.Id, checklist, cancellationToken: cancellationToken);
-                }
-            }
-
-            if (options.AttachmentFileUploads != null)
-            {
-                foreach (AttachmentFileUpload fileUpload in options.AttachmentFileUploads)
-                {
-                    await AddAttachmentToCardAsync(addedCard.Id, fileUpload, cancellationToken: cancellationToken);
-                }
-            }
-
-            if (options.AttachmentUrlLinks != null)
-            {
-                foreach (AttachmentUrlLink urlLink in options.AttachmentUrlLinks)
-                {
-                    await AddAttachmentToCardAsync(addedCard.Id, urlLink, cancellationToken: cancellationToken);
-                }
-            }
-
-            if (options.Cover != null)
-            {
-                await AddCoverToCardAsync(addedCard.Id, options.Cover, cancellationToken);
-            }
-
-            return addedCard;
-        }
-
-        /// <summary>
         /// Creates a new card based on a template card, copying selected properties and content from the template.
         /// </summary>
         /// <param name="options">Options for creating the card from a template, including template card ID, target list, name, position, and what to keep. <see cref="AddCardFromTemplateOptions"/></param>
@@ -310,8 +220,7 @@ namespace TrelloDotNet
                 else
                 {
                     List<string> keepStrings = new List<string>();
-                    List<AddCardFromTemplateOptionsToKeep> enumValues = Enum.GetValues(typeof(AddCardFromTemplateOptionsToKeep)).Cast<AddCardFromTemplateOptionsToKeep>().ToList();
-                    foreach (AddCardFromTemplateOptionsToKeep toKeep in enumValues.Where(x => x != AddCardFromTemplateOptionsToKeep.All))
+                    foreach (AddCardFromTemplateOptionsToKeep toKeep in Enum.GetValues<AddCardFromTemplateOptionsToKeep>().Where(x => x != AddCardFromTemplateOptionsToKeep.All))
                     {
                         if (keep.HasFlag(toKeep))
                         {
@@ -421,8 +330,7 @@ namespace TrelloDotNet
                 else
                 {
                     List<string> keepStrings = new List<string>();
-                    List<CopyCardOptionsToKeep> enumValues = Enum.GetValues(typeof(CopyCardOptionsToKeep)).Cast<CopyCardOptionsToKeep>().ToList();
-                    foreach (CopyCardOptionsToKeep toKeep in enumValues.Where(x => x != CopyCardOptionsToKeep.All))
+                    foreach (CopyCardOptionsToKeep toKeep in Enum.GetValues<CopyCardOptionsToKeep>().Where(x => x != CopyCardOptionsToKeep.All))
                     {
                         if (keep.HasFlag(toKeep))
                         {
@@ -531,7 +439,7 @@ namespace TrelloDotNet
             {
                 //Special Cover Card
                 parameters.Remove(coverParameter);
-                CardCover cover = JsonSerializer.Deserialize<CardCover>(coverParameter.GetRawStringValue());
+                CardCover cover = JsonSerializer.Deserialize(coverParameter.GetRawStringValue(), TrelloJsonSerializerContext.Default.CardCover);
                 payload = GeneratePayloadForCoverUpdate(cover, parameters);
             }
 
@@ -567,12 +475,15 @@ namespace TrelloDotNet
         /// <param name="cancellationToken">Cancellation Token</param>
         public async Task MoveAllCardsInListAsync(string currentListId, string newListId, CancellationToken cancellationToken = default)
         {
-            List newList = await GetListAsync(newListId, cancellationToken); //Get the new list's BoardId so the user do not need to provide it.
+            List newList = await GetListAsync(newListId, new GetListOptions
+            {
+                ListFields = new ListFields(ListFieldsType.BoardId)
+            }, cancellationToken).ConfigureAwait(false); //Get the new list's BoardId so the user do not need to provide it.
             await _apiRequestController.Post($"{UrlPaths.Lists}/{currentListId}/moveAllCards", cancellationToken,
                 0,
                 new QueryParameter(Constants.TrelloIds.QueryParameterNames.IdBoard, newList.BoardId),
                 new QueryParameter(Constants.TrelloIds.QueryParameterNames.IdList, newListId)
-            );
+            ).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -593,7 +504,13 @@ namespace TrelloDotNet
         /// <returns>The requested <see cref="Card"/>.</returns>
         public async Task<Card> GetCardAsync(string cardId, CancellationToken cancellationToken = default)
         {
-            return await _apiRequestController.Get<Card>(GetUrlBuilder.GetCard(cardId), cancellationToken);
+            if (Options.OnlyRequestMappedFields)
+            {
+                return await _apiRequestController.Get<Card>(GetUrlBuilder.GetCard(cardId), cancellationToken,
+                    new QueryParameter(Constants.TrelloIds.QueryParameterNames.Fields, string.Join(",", CardFields.MappedFields.Fields))).ConfigureAwait(false);
+            }
+
+            return await _apiRequestController.Get<Card>(GetUrlBuilder.GetCard(cardId), cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -607,10 +524,23 @@ namespace TrelloDotNet
         {
             if (options == null)
             {
-                return await GetCardAsync(cardId, cancellationToken);
+                return await GetCardAsync(cardId, cancellationToken).ConfigureAwait(false);
             }
 
-            return await _apiRequestController.Get<Card>(GetUrlBuilder.GetCard(cardId), cancellationToken, options.GetParameters(false));
+            CardFields originalCardFields = options.CardFields;
+            try
+            {
+                if (Options.OnlyRequestMappedFields && options.CardFields == null && !HasAdditionalParameter(options.AdditionalParameters, Constants.TrelloIds.QueryParameterNames.Fields))
+                {
+                    options.CardFields = CardFields.MappedFields;
+                }
+
+                return await _apiRequestController.Get<Card>(GetUrlBuilder.GetCard(cardId), cancellationToken, options.GetParameters(false)).ConfigureAwait(false);
+            }
+            finally
+            {
+                options.CardFields = originalCardFields;
+            }
         }
 
         /// <summary>
@@ -621,7 +551,13 @@ namespace TrelloDotNet
         /// <returns>A list of <see cref="Card"/> objects on the board.</returns>
         public async Task<List<Card>> GetCardsOnBoardAsync(string boardId, CancellationToken cancellationToken = default)
         {
-            return await _apiRequestController.Get<List<Card>>(GetUrlBuilder.GetCardsOnBoard(boardId), cancellationToken);
+            if (Options.OnlyRequestMappedFields)
+            {
+                return await _apiRequestController.Get<List<Card>>(GetUrlBuilder.GetCardsOnBoard(boardId), cancellationToken,
+                    new QueryParameter(Constants.TrelloIds.QueryParameterNames.Fields, string.Join(",", CardFields.MappedFields.Fields))).ConfigureAwait(false);
+            }
+
+            return await _apiRequestController.Get<List<Card>>(GetUrlBuilder.GetCardsOnBoard(boardId), cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -635,55 +571,76 @@ namespace TrelloDotNet
         {
             if (options == null)
             {
-                return await GetCardsOnBoardAsync(boardId, cancellationToken);
+                return await GetCardsOnBoardAsync(boardId, cancellationToken).ConfigureAwait(false);
             }
 
             options.AdjustFieldsBasedOnSelectedOptions();
-            if (options.IncludeList)
+            CardFields originalCardFields = options.CardFields;
+            try
             {
-                if (options.CardFields != null && !options.CardFields.Fields.Contains("idList"))
+                if (Options.OnlyRequestMappedFields && options.CardFields == null && !HasAdditionalParameter(options.AdditionalParameters, Constants.TrelloIds.QueryParameterNames.Fields))
                 {
-                    options.CardFields.Fields = options.CardFields.Fields.Union(new List<string>
+                    options.CardFields = CardFields.MappedFields;
+                }
+
+                if (options.IncludeList && options.CardFields != null)
+                {
+                    options.CardFields.AddIfMissing("idList");
+                }
+
+                if (options.IncludeBoard && options.CardFields != null)
+                {
+                    options.CardFields.AddIfMissing("idBoard");
+                }
+
+                string cardsSuffix = options.Filter.HasValue ? $"{GetUrlBuilder.GetCardsOnBoard(boardId)}/{options.Filter.Value.GetJsonPropertyName()}" : GetUrlBuilder.GetCardsOnBoard(boardId);
+                Task<List<Card>> cardsTask = GetCardsNormalOrViaPagination(options, cancellationToken, cardsSuffix);
+                Task<List<List>> listsTask = options.IncludeList ? GetListsOnBoardAsync(boardId, cancellationToken) : null;
+                Task<Board> boardTask = options.IncludeBoard
+                    ? (options.BoardFields != null
+                        ? GetBoardAsync(boardId, new GetBoardOptions { BoardFields = options.BoardFields }, cancellationToken)
+                        : GetBoardAsync(boardId, cancellationToken))
+                    : null;
+
+                List<Card> cards = await cardsTask.ConfigureAwait(false);
+
+                if (listsTask != null)
+                {
+                    List<List> lists = await listsTask.ConfigureAwait(false);
+                    Dictionary<string, List> listById = new Dictionary<string, List>(lists.Count, StringComparer.Ordinal);
+                    foreach (List list in lists)
                     {
-                        "idList"
-                    }).ToArray();
-                }
-            }
+                        if (list.Id != null)
+                        {
+                            listById[list.Id] = list;
+                        }
+                    }
 
-            if (options.IncludeBoard)
-            {
-                if (options.CardFields != null && !options.CardFields.Fields.Contains("idBoard"))
-                {
-                    options.CardFields.Fields = options.CardFields.Fields.Union(new List<string>
+                    foreach (Card card in cards)
                     {
-                        "idBoard"
-                    }).ToArray();
+                        if (card.ListId != null && listById.TryGetValue(card.ListId, out List list))
+                        {
+                            card.List = list;
+                        }
+                    }
                 }
-            }
 
-            string cardsSuffix = options.Filter.HasValue ? $"{GetUrlBuilder.GetCardsOnBoard(boardId)}/{options.Filter.Value.GetJsonPropertyName()}" : GetUrlBuilder.GetCardsOnBoard(boardId);
-            List<Card> cards = await GetCardsNormalOrViaPagination(options, cancellationToken, cardsSuffix);
-
-            if (options.IncludeList)
-            {
-                List<List> lists = await GetListsOnBoardAsync(boardId, cancellationToken);
-                foreach (Card card in cards)
+                if (boardTask != null)
                 {
-                    card.List = lists.FirstOrDefault(x => x.Id == card.ListId);
+                    Board board = await boardTask.ConfigureAwait(false);
+                    foreach (Card card in cards)
+                    {
+                        card.Board = board;
+                    }
                 }
-            }
 
-            if (options.IncludeBoard)
+                cards = FilterCards(cards, options.FilterConditions);
+                return OrderCards(cards, options.OrderBy);
+            }
+            finally
             {
-                Board board = await GetBoardAsync(boardId, cancellationToken);
-                foreach (Card card in cards)
-                {
-                    card.Board = board;
-                }
+                options.CardFields = originalCardFields;
             }
-
-            cards = FilterCards(cards, options.FilterConditions);
-            return OrderCards(cards, options.OrderBy);
         }
 
         private async Task<List<Card>> GetCardsNormalOrViaPagination(GetCardOptions options, CancellationToken cancellationToken, string cardsSuffix)
@@ -744,7 +701,13 @@ namespace TrelloDotNet
         /// <returns>A list of <see cref="Card"/> objects in the list.</returns>
         public async Task<List<Card>> GetCardsInListAsync(string listId, CancellationToken cancellationToken = default)
         {
-            return await _apiRequestController.Get<List<Card>>(GetUrlBuilder.GetCardsInList(listId), cancellationToken);
+            if (Options.OnlyRequestMappedFields)
+            {
+                return await _apiRequestController.Get<List<Card>>(GetUrlBuilder.GetCardsInList(listId), cancellationToken,
+                    new QueryParameter(Constants.TrelloIds.QueryParameterNames.Fields, string.Join(",", CardFields.MappedFields.Fields))).ConfigureAwait(false);
+            }
+
+            return await _apiRequestController.Get<List<Card>>(GetUrlBuilder.GetCardsInList(listId), cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -758,87 +721,56 @@ namespace TrelloDotNet
         {
             if (options == null)
             {
-                return await GetCardsInListAsync(listId, cancellationToken);
+                return await GetCardsInListAsync(listId, cancellationToken).ConfigureAwait(false);
             }
 
             options.AdjustFieldsBasedOnSelectedOptions();
-            if (options.IncludeBoard)
+            CardFields originalCardFields = options.CardFields;
+            try
             {
-                if (options.CardFields != null && !options.CardFields.Fields.Contains("idBoard"))
+                if (Options.OnlyRequestMappedFields && options.CardFields == null && !HasAdditionalParameter(options.AdditionalParameters, Constants.TrelloIds.QueryParameterNames.Fields))
                 {
-                    options.CardFields.Fields = options.CardFields.Fields.Union(new List<string>
+                    options.CardFields = CardFields.MappedFields;
+                }
+
+                if (options.IncludeBoard && options.CardFields != null)
+                {
+                    options.CardFields.AddIfMissing("idBoard");
+                }
+
+                string suffix = GetUrlBuilder.GetCardsInList(listId);
+                Task<List<Card>> cardsTask = GetCardsNormalOrViaPagination(options, cancellationToken, suffix);
+                Task<List> listTask = options.IncludeList ? GetListAsync(listId, cancellationToken) : null;
+
+                List<Card> cards = await cardsTask.ConfigureAwait(false);
+                if (listTask != null)
+                {
+                    List list = await listTask.ConfigureAwait(false);
+                    foreach (Card card in cards)
                     {
-                        "idBoard"
-                    }).ToArray();
+                        card.ListId = listId;
+                        card.List = list;
+                    }
                 }
-            }
 
-            string suffix = GetUrlBuilder.GetCardsInList(listId);
-            List<Card> cards = await GetCardsNormalOrViaPagination(options, cancellationToken, suffix);
-            if (options.IncludeList)
-            {
-                List list = await GetListAsync(listId, cancellationToken);
-                foreach (Card card in cards)
+                if (options.IncludeBoard && cards.Count > 0)
                 {
-                    card.ListId = listId;
-                    card.List = list;
+                    Board board = options.BoardFields != null
+                        ? await GetBoardAsync(cards[0].BoardId, new GetBoardOptions { BoardFields = options.BoardFields }, cancellationToken).ConfigureAwait(false)
+                        : await GetBoardAsync(cards[0].BoardId, cancellationToken).ConfigureAwait(false);
+                    foreach (Card card in cards)
+                    {
+                        card.Board = board;
+                    }
                 }
-            }
 
-            if (options.IncludeBoard && cards.Count > 0)
+                cards = FilterCards(cards, options.FilterConditions);
+                return OrderCards(cards, options.OrderBy);
+            }
+            finally
             {
-                Board board = await GetBoardAsync(cards[0].BoardId, cancellationToken);
-                foreach (Card card in cards)
-                {
-                    card.Board = board;
-                }
+                options.CardFields = originalCardFields;
             }
-
-            cards = FilterCards(cards, options.FilterConditions);
-            return OrderCards(cards, options.OrderBy);
-        }
-
-        /// <summary>
-        /// Retrieves all cards in the inbox of the current member.
-        /// </summary>
-        /// <param name="cancellationToken">CancellationToken</param>
-        /// <returns>A list of <see cref="Card"/> objects in the inbox.</returns>
-        [Obsolete("In June 2026 Trello Stopped working with the Inbox over API. It is unknown if this is a bug or intentional choice, but added this warning for people to be aware")]
-        public async Task<List<Card>> GetCardsInInboxAsync(CancellationToken cancellationToken = default)
-        {
-            TokenMemberInbox inbox = await GetTokenMemberInboxAsync(cancellationToken);
-            if (inbox == null)
-            {
-                throw new TrelloApiException("Could not find your inbox", string.Empty);
-            }
-
-            return await GetCardsOnBoardAsync(inbox.BoardId, cancellationToken);
-        }
-
-        /// <summary>
-        /// Retrieves all cards in the inbox of the current member, with options to include specific fields and nested data.
-        /// </summary>
-        /// <param name="options">Options specifying which fields and nested data to include. <see cref="GetInboxCardOptions"/></param>
-        /// <param name="cancellationToken">CancellationToken</param>
-        /// <returns>A list of <see cref="Card"/> objects in the inbox.</returns>
-        [Obsolete("In June 2026 Trello Stopped working with the Inbox over API. It is unknown if this is a bug or intentional choice, but added this warning for people to be aware")]
-        public async Task<List<Card>> GetCardsInInboxAsync(GetInboxCardOptions options, CancellationToken cancellationToken = default)
-        {
-            if (options == null)
-            {
-                throw new ArgumentNullException(nameof(options), $"{nameof(GetInboxCardOptions)} cannot be null");
-            }
-
-            TokenMemberInbox inbox = await GetTokenMemberInboxAsync(cancellationToken);
-            if (inbox == null)
-            {
-                throw new TrelloApiException("Could not find your inbox", string.Empty);
-            }
-
-            GetCardOptions getCardOptions = options.ToCardOptions();
-            List<Card> cards = await GetCardsOnBoardAsync(inbox.BoardId, getCardOptions, cancellationToken);
-            cards = FilterCards(cards, getCardOptions.FilterConditions);
-            return OrderCards(cards, getCardOptions.OrderBy);
         }
 
         /// <summary>
@@ -849,7 +781,13 @@ namespace TrelloDotNet
         /// <returns>A list of <see cref="Card"/> objects assigned to the member.</returns>
         public async Task<List<Card>> GetCardsForMemberAsync(string memberId, CancellationToken cancellationToken = default)
         {
-            return await _apiRequestController.Get<List<Card>>(GetUrlBuilder.GetCardsForMember(memberId), cancellationToken);
+            if (Options.OnlyRequestMappedFields)
+            {
+                return await _apiRequestController.Get<List<Card>>(GetUrlBuilder.GetCardsForMember(memberId), cancellationToken,
+                    new QueryParameter(Constants.TrelloIds.QueryParameterNames.Fields, string.Join(",", CardFields.MappedFields.Fields))).ConfigureAwait(false);
+            }
+
+            return await _apiRequestController.Get<List<Card>>(GetUrlBuilder.GetCardsForMember(memberId), cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -863,70 +801,103 @@ namespace TrelloDotNet
         {
             if (options == null)
             {
-                return await GetCardsForMemberAsync(memberId, cancellationToken);
+                return await GetCardsForMemberAsync(memberId, cancellationToken).ConfigureAwait(false);
             }
 
             options.AdjustFieldsBasedOnSelectedOptions();
-            if (options.IncludeList)
+            CardFields originalCardFields = options.CardFields;
+            try
             {
-                if (options.CardFields != null && !options.CardFields.Fields.Contains("idList"))
+                if (Options.OnlyRequestMappedFields && options.CardFields == null && !HasAdditionalParameter(options.AdditionalParameters, Constants.TrelloIds.QueryParameterNames.Fields))
                 {
-                    options.CardFields.Fields = options.CardFields.Fields.Union(new List<string>
+                    options.CardFields = CardFields.MappedFields;
+                }
+
+                if (options.IncludeList && options.CardFields != null)
+                {
+                    options.CardFields.AddIfMissing("idList");
+                    options.CardFields.AddIfMissing("idBoard");
+                }
+
+                if (options.IncludeBoard && options.CardFields != null)
+                {
+                    options.CardFields.AddIfMissing("idBoard");
+                }
+
+                string suffix = GetUrlBuilder.GetCardsForMember(memberId);
+                List<Card> cards = await GetCardsNormalOrViaPagination(options, cancellationToken, suffix).ConfigureAwait(false);
+
+                List<string> distinctBoardIds = (options.IncludeList || options.IncludeBoard)
+                    ? cards.Select(x => x.BoardId).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList()
+                    : null;
+
+                Task<List<List<List>>> listsPerBoardTask = options.IncludeList && distinctBoardIds.Count > 0
+                    ? ExecuteBatchedRequestAsync<List<List>>(distinctBoardIds.Select(boardId => $"/{GetUrlBuilder.GetListsOnBoard(boardId)}").ToList(), cancellationToken)
+                    : null;
+
+                Task<List<Board>> boardsTask = options.IncludeBoard && distinctBoardIds.Count > 0
+                    ? (options.BoardFields != null
+                        ? GetBoardsAsync(distinctBoardIds, new GetBoardOptions { BoardFields = options.BoardFields }, cancellationToken)
+                        : GetBoardsAsync(distinctBoardIds, cancellationToken))
+                    : null;
+
+                if (listsPerBoardTask != null)
+                {
+                    List<List<List>> listsPerBoard = await listsPerBoardTask.ConfigureAwait(false);
+                    Dictionary<string, List> listById = new Dictionary<string, List>(StringComparer.Ordinal);
+                    foreach (List<List> boardLists in listsPerBoard)
                     {
-                        "idList"
-                    }).ToArray();
-                }
+                        if (boardLists == null)
+                        {
+                            continue;
+                        }
 
-                if (options.CardFields != null && !options.CardFields.Fields.Contains("idBoard"))
-                {
-                    options.CardFields.Fields = options.CardFields.Fields.Union(new List<string>
+                        foreach (List list in boardLists)
+                        {
+                            if (list.Id != null)
+                            {
+                                listById[list.Id] = list;
+                            }
+                        }
+                    }
+
+                    foreach (Card card in cards)
                     {
-                        "idBoard"
-                    }).ToArray();
+                        if (card.ListId != null && listById.TryGetValue(card.ListId, out List list))
+                        {
+                            card.List = list;
+                        }
+                    }
                 }
-            }
 
-            if (options.IncludeBoard)
-            {
-                if (options.CardFields != null && !options.CardFields.Fields.Contains("idBoard"))
+                if (boardsTask != null)
                 {
-                    options.CardFields.Fields = options.CardFields.Fields.Union(new List<string>
+                    List<Board> boards = await boardsTask.ConfigureAwait(false);
+                    Dictionary<string, Board> boardById = new Dictionary<string, Board>(boards.Count, StringComparer.Ordinal);
+                    foreach (Board board in boards)
                     {
-                        "idBoard"
-                    }).ToArray();
+                        if (board?.Id != null)
+                        {
+                            boardById[board.Id] = board;
+                        }
+                    }
+
+                    foreach (Card card in cards)
+                    {
+                        if (card.BoardId != null && boardById.TryGetValue(card.BoardId, out Board board))
+                        {
+                            card.Board = board;
+                        }
+                    }
                 }
+
+                cards = FilterCards(cards, options.FilterConditions);
+                return OrderCards(cards, options.OrderBy);
             }
-
-            string suffix = GetUrlBuilder.GetCardsForMember(memberId);
-            List<Card> cards = await GetCardsNormalOrViaPagination(options, cancellationToken, suffix);
-
-            if (options.IncludeList)
+            finally
             {
-                string[] boardsToGetListsFor = cards.Select(x => x.BoardId).Distinct().ToArray();
-                List<List> lists = new List<List>();
-                foreach (string boardId in boardsToGetListsFor)
-                {
-                    lists.AddRange(await GetListsOnBoardAsync(boardId, cancellationToken));
-                }
-
-                foreach (Card card in cards)
-                {
-                    card.List = lists.FirstOrDefault(x => x.Id == card.ListId);
-                }
+                options.CardFields = originalCardFields;
             }
-
-            if (options.IncludeBoard)
-            {
-                List<string> boardIds = cards.Select(x => x.BoardId).Distinct().ToList();
-                List<Board> boards = await GetBoardsAsync(boardIds, cancellationToken);
-                foreach (Card card in cards)
-                {
-                    card.Board = boards.FirstOrDefault(x => x.Id == card.BoardId);
-                }
-            }
-
-            cards = FilterCards(cards, options.FilterConditions);
-            return OrderCards(cards, options.OrderBy);
         }
 
         /// <summary>
@@ -1068,10 +1039,33 @@ namespace TrelloDotNet
 
             List<CardUpdate> parameters = new List<CardUpdate> { CardUpdate.Board(newBoardId) };
             string newListId = options.NewListId;
-            if (string.IsNullOrWhiteSpace(newListId))
+            Task<List<List>> listsTask = string.IsNullOrWhiteSpace(newListId)
+                ? GetListsOnBoardAsync(newBoardId, new GetListOptions
+                {
+                    ListFields = new ListFields(ListFieldsType.Position)
+                }, cancellationToken)
+                : null;
+
+            Task<Card> cardTask = GetCardAsync(cardId, new GetCardOptions
+            {
+                CardFields = new CardFields(CardFieldsType.MemberIds, CardFieldsType.LabelIds, CardFieldsType.Labels)
+            }, cancellationToken);
+
+            Task<List<Member>> membersTask = options.MemberOptions == MoveCardToBoardOptionsMemberOptions.KeepMembersAlsoOnNewBoardAndRemoveRest
+                ? GetMembersOfBoardAsync(newBoardId, new GetMemberOptions
+                {
+                    MemberFields = new MemberFields(MemberFieldsType.Username)
+                }, cancellationToken)
+                : null;
+
+            Task<List<Label>> labelsTask = options.LabelOptions != MoveCardToBoardOptionsLabelOptions.RemoveAllLabelsOnCard
+                ? GetLabelsOfBoardAsync(newBoardId, cancellationToken)
+                : null;
+
+            if (listsTask != null)
             {
                 //No list specified, so we need to find the first list on the board
-                newListId = (await GetListsOnBoardAsync(newBoardId, cancellationToken)).OrderBy(x => x.Position).FirstOrDefault()?.Id;
+                newListId = (await listsTask.ConfigureAwait(false)).OrderBy(x => x.Position).FirstOrDefault()?.Id;
             }
 
             parameters.Add(CardUpdate.List(newListId));
@@ -1085,15 +1079,12 @@ namespace TrelloDotNet
                 parameters.Add(CardUpdate.Position(options.PositionOnNewList.Value));
             }
 
-            Card card = await GetCardAsync(cardId, new GetCardOptions
-            {
-                CardFields = new CardFields(CardFieldsType.MemberIds, CardFieldsType.LabelIds, CardFieldsType.Labels)
-            }, cancellationToken);
+            Card card = await cardTask.ConfigureAwait(false);
 
             switch (options.MemberOptions)
             {
                 case MoveCardToBoardOptionsMemberOptions.KeepMembersAlsoOnNewBoardAndRemoveRest:
-                    IEnumerable<string> existingMemberIdsOnNewBoard = (await GetMembersOfBoardAsync(newBoardId, cancellationToken)).Select(x => x.Id);
+                    IEnumerable<string> existingMemberIdsOnNewBoard = (await membersTask.ConfigureAwait(false)).Select(x => x.Id);
                     card.MemberIds = card.MemberIds.Intersect(existingMemberIdsOnNewBoard).ToList();
                     break;
                 case MoveCardToBoardOptionsMemberOptions.RemoveAllMembersOnCard:
@@ -1110,7 +1101,7 @@ namespace TrelloDotNet
                 {
                     case MoveCardToBoardOptionsLabelOptions.MigrateToLabelsOfSameNameAndColorAndCreateMissing:
                         {
-                            List<Label> existingLabels = await GetLabelsOfBoardAsync(newBoardId, cancellationToken);
+                            List<Label> existingLabels = await labelsTask.ConfigureAwait(false);
                             foreach (Label cardLabel in card.Labels)
                             {
                                 Label existingLabel = existingLabels.FirstOrDefault(x => x.Name == cardLabel.Name && x.Color == cardLabel.Color);
@@ -1121,7 +1112,7 @@ namespace TrelloDotNet
                                 else
                                 {
                                     //Label need to be added
-                                    Label newLabel = await AddLabelAsync(new Label(newBoardId, cardLabel.Name, cardLabel.Color), cancellationToken);
+                                    Label newLabel = await AddLabelAsync(new Label(newBoardId, cardLabel.Name, cardLabel.Color), cancellationToken).ConfigureAwait(false);
                                     card.LabelIds.Add(newLabel.Id);
                                 }
                             }
@@ -1130,7 +1121,7 @@ namespace TrelloDotNet
                         }
                     case MoveCardToBoardOptionsLabelOptions.MigrateToLabelsOfSameNameAndColorAndRemoveMissing:
                         {
-                            List<Label> existingLabels = await GetLabelsOfBoardAsync(newBoardId, cancellationToken);
+                            List<Label> existingLabels = await labelsTask.ConfigureAwait(false);
                             foreach (Label cardLabel in card.Labels)
                             {
                                 Label existingLabel = existingLabels.FirstOrDefault(x => x.Name == cardLabel.Name && x.Color == cardLabel.Color);
@@ -1144,7 +1135,7 @@ namespace TrelloDotNet
                         }
                     case MoveCardToBoardOptionsLabelOptions.MigrateToLabelsOfSameNameAndCreateMissing:
                         {
-                            List<Label> existingLabels = await GetLabelsOfBoardAsync(newBoardId, cancellationToken);
+                            List<Label> existingLabels = await labelsTask.ConfigureAwait(false);
                             foreach (Label cardLabel in card.Labels)
                             {
                                 Label existingLabel = existingLabels.FirstOrDefault(x => x.Name == cardLabel.Name);
@@ -1155,7 +1146,7 @@ namespace TrelloDotNet
                                 else
                                 {
                                     //Label need to be added
-                                    Label newLabel = await AddLabelAsync(new Label(newBoardId, cardLabel.Name, cardLabel.Color), cancellationToken);
+                                    Label newLabel = await AddLabelAsync(new Label(newBoardId, cardLabel.Name, cardLabel.Color), cancellationToken).ConfigureAwait(false);
                                     card.LabelIds.Add(newLabel.Id);
                                 }
                             }
@@ -1164,7 +1155,7 @@ namespace TrelloDotNet
                         }
                     case MoveCardToBoardOptionsLabelOptions.MigrateToLabelsOfSameNameAndRemoveMissing:
                         {
-                            List<Label> existingLabels = await GetLabelsOfBoardAsync(newBoardId, cancellationToken);
+                            List<Label> existingLabels = await labelsTask.ConfigureAwait(false);
                             foreach (Label cardLabel in card.Labels)
                             {
                                 Label existingLabel = existingLabels.FirstOrDefault(x => x.Name == cardLabel.Name);
@@ -1221,7 +1212,7 @@ namespace TrelloDotNet
                     }
                 }
 
-                payload = $"{{\"cover\":{JsonSerializer.Serialize(cardCover)}}}";
+                payload = $"{{\"cover\":{JsonSerializer.Serialize(cardCover, TrelloJsonSerializerContext.Default.CardCover)}}}";
             }
 
             return payload;
@@ -1250,7 +1241,7 @@ namespace TrelloDotNet
 
             parameters.Remove(descriptionParameter);
             string description = descriptionParameter.GetRawStringValue() ?? string.Empty;
-            return $"{{\"{DescriptionQueryParameterName}\":{JsonSerializer.Serialize(description)}}}";
+            return $"{{\"{DescriptionQueryParameterName}\":{JsonSerializer.Serialize(description, TrelloJsonSerializerContext.Default.String)}}}";
         }
 
         private static string MergePayload(string firstPayload, string secondPayload)

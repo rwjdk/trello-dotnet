@@ -12,14 +12,14 @@ namespace TrelloDotNet.Model.Actions
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// Checklist Name
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.Name)]
         [JsonInclude]
-        public string Name { get; private set; }
+        public string Name { get; internal set; }
     }
 }
 

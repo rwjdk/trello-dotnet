@@ -18,35 +18,35 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// Full name of the Member, if it is public
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.FullName)]
         [JsonInclude]
-        public string FullName { get; private set; }
+        public string FullName { get; internal set; }
 
         /// <summary>
         /// Username of the Member
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.Username)]
         [JsonInclude]
-        public string Username { get; private set; }
+        public string Username { get; internal set; }
 
         /// <summary>
         /// Initials of the Member, if it is public
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.Initials)]
         [JsonInclude]
-        public string Initials { get; private set; }
+        public string Initials { get; internal set; }
 
         /// <summary>
         /// Base URL of the Member's avatar
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.AvatarUrl)]
         [JsonInclude]
-        public string AvatarUrl { get; private set; }
+        public string AvatarUrl { get; internal set; }
 
         /// <summary>
         /// 30x30 pixel version of the Member's avatar image
@@ -73,28 +73,28 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.Confirmed)]
         [JsonInclude]
-        public bool Confirmed { get; private set; }
+        public bool Confirmed { get; internal set; }
 
         /// <summary>
         /// Email of the Member (only populated if field is included in GetMemberOptions)
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.Email)]
         [JsonInclude]
-        public string Email { get; private set; }
+        public string Email { get; internal set; }
 
         /// <summary>
         /// Last interaction date and time (when the Member did something in the system)
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.DateLastImpression)]
         [JsonInclude]
-        public DateTimeOffset? LastActivity { get; private set; }
+        public DateTimeOffset? LastActivity { get; internal set; }
 
         /// <summary>
         /// Last login date and time (when the Member visited Trello.com)
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.DateLastActive)]
         [JsonInclude]
-        public DateTimeOffset? LastLogin { get; private set; }
+        public DateTimeOffset? LastLogin { get; internal set; }
 
         /// <summary>
         /// Type of the Member (admin, normal, observer, ghost). Only populated if field is included in GetMemberOptions
@@ -102,7 +102,7 @@ namespace TrelloDotNet.Model
         [JsonPropertyName(Constants.TrelloIds.MemberFields.MemberType)]
         [JsonInclude]
         [JsonConverter(typeof(EnumViaJsonPropertyConverter<MembershipType>))]
-        public MembershipType MemberType { get; private set; }
+        public MembershipType MemberType { get; internal set; }
 
         /// <summary>
         /// Creates a dummy Member for testing purposes

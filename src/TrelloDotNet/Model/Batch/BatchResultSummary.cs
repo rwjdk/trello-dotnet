@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 // ReSharper disable UnusedMember.Global
@@ -47,6 +48,8 @@ namespace TrelloDotNet.Model.Batch
         /// <typeparam name="T"></typeparam>
         /// <param name="url"></param>
         /// <returns></returns>
+        [RequiresUnreferencedCode("Deserializing arbitrary custom types may require types that cannot be statically analyzed.")]
+        [RequiresDynamicCode("Deserializing arbitrary custom types may require dynamic code generation.")]
         public T GetDataForUrl<T>(string url)
         {
             BatchResultForUrl result = Results.SingleOrDefault(x => x.Url == url);

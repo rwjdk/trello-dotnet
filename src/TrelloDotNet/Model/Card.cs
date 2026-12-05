@@ -21,14 +21,14 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// The short ID of the card (unique within its board).
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.IdShort)]
         [JsonInclude]
-        public int IdShort { get; private set; }
+        public int IdShort { get; internal set; }
 
         /// <summary>
         /// The ID of the board this card belongs to.
@@ -99,7 +99,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.DateLastActivity)]
         [JsonInclude]
-        public DateTimeOffset LastActivity { get; private set; }
+        public DateTimeOffset LastActivity { get; internal set; }
 
         /// <summary>
         /// The start date for work on the card. Not the same as Created. Stored in UTC.
@@ -130,7 +130,7 @@ namespace TrelloDotNet.Model
         /// </remarks>
         [JsonPropertyName(Constants.TrelloIds.LabelFields.Labels)]
         [JsonInclude]
-        public List<Label> Labels { get; private set; }
+        public List<Label> Labels { get; internal set; }
 
         /// <summary>
         /// The list of label IDs currently assigned to the card.
@@ -147,7 +147,7 @@ namespace TrelloDotNet.Model
         /// </remarks>
         [JsonPropertyName(Constants.TrelloIds.CardFields.IdChecklists)]
         [JsonInclude]
-        public List<string> ChecklistIds { get; private set; }
+        public List<string> ChecklistIds { get; internal set; }
 
         /// <summary>
         /// The list of member IDs assigned to the card.
@@ -161,7 +161,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.IdMembersVoted)]
         [JsonInclude]
-        public List<string> MembersVotedIds { get; private set; }
+        public List<string> MembersVotedIds { get; internal set; }
 
         /// <summary>
         /// The ID of the image attachment to use as the card's cover image.
@@ -176,14 +176,14 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.Url)]
         [JsonInclude]
-        public string Url { get; private set; }
+        public string Url { get; internal set; }
 
         /// <summary>
         /// The short URL to access this card directly in Trello.
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.ShortUrl)]
         [JsonInclude]
-        public string ShortUrl { get; private set; }
+        public string ShortUrl { get; internal set; }
 
         /// <summary>
         /// The cover of the card, which can be a color or an image.
@@ -197,7 +197,7 @@ namespace TrelloDotNet.Model
         /// <remarks>Use extension methods such as GetCustomFieldValueAsXYZ for convenient value retrieval.</remarks>
         [JsonPropertyName(Constants.TrelloIds.CardFields.CustomFieldItems)]
         [JsonInclude]
-        public List<CustomFieldItem> CustomFieldItems { get; private set; }
+        public List<CustomFieldItem> CustomFieldItems { get; internal set; }
 
         /// <summary>
         /// The list of attachments on the card. Only populated if GetCardOptions.IncludeAttachments is used.
@@ -211,14 +211,14 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.Members)]
         [JsonInclude]
-        public List<Member> Members { get; private set; }
+        public List<Member> Members { get; internal set; }
 
         /// <summary>
         /// The list of members who have voted for the card. Only populated if GetCardOptions.IncludeMemberVotes is used.
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.MembersVoted)]
         [JsonInclude]
-        public List<Member> MembersVoted { get; private set; }
+        public List<Member> MembersVoted { get; internal set; }
 
         /// <summary>
         /// The board this card is on. Only populated if GetCardOptions.IncludeBoard is used.
@@ -239,7 +239,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.Actions)]
         [JsonInclude]
-        public List<TrelloAction> Actions { get; private set; }
+        public List<TrelloAction> Actions { get; internal set; }
 
         /// <summary>
         /// The list of checklists attached to the card. Only populated if GetCardOptions.IncludeChecklist is used.
@@ -253,28 +253,28 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.PluginFields.PluginData)]
         [JsonInclude]
-        public List<PluginData> PluginData { get; private set; }
+        public List<PluginData> PluginData { get; internal set; }
 
         /// <summary>
         /// The list of stickers attached to the card. Only populated if GetCardOptions.IncludeStickers is used.
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.Stickers)]
         [JsonInclude]
-        public List<Sticker> Stickers { get; private set; }
+        public List<Sticker> Stickers { get; internal set; }
 
         /// <summary>
         /// The role of the card, used to indicate if the card is a mirror, separator or other special function.
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.CardRole)]
         [JsonInclude]
-        public string CardRole { get; private set; }
+        public string CardRole { get; internal set; }
 
         /// <summary>
         /// If the card is a mirror, this contains the ID of the original card being mirrored.
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.MirrorSourceId)]
         [JsonInclude]
-        public string MirrorSourceId { get; private set; }
+        public string MirrorSourceId { get; internal set; }
 
         /// <summary>
         /// Indicates whether this card is a mirror of another card.
@@ -298,55 +298,6 @@ namespace TrelloDotNet.Model
         [JsonPropertyName(Constants.TrelloIds.CardFields.IsTemplate)]
         [QueryParameter]
         public bool IsTemplate { get; set; }
-
-        /// <summary>
-        /// Initializes a new instance of the Card class with the most common fields.
-        /// </summary>
-        /// <param name="listId">The ID of the list to add the card to.</param>
-        /// <param name="name">The name or title of the card.</param>
-        /// <param name="description">The description of the card (optional).</param>
-        [Obsolete("Should not be used anymore. Instead use 'AddCardOptions' or Object initializer")]
-        public Card(string listId, string name, string description = null)
-        {
-            Name = name;
-            Description = description;
-            ListId = listId;
-            InitializeLists();
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the Card class with all supported fields for add or update operations.
-        /// </summary>
-        /// <param name="listId">The ID of the list to add the card to.</param>
-        /// <param name="name">The name or title of the card.</param>
-        /// <param name="description">The description of the card.</param>
-        /// <param name="start">The start date for the card (should be in UTC).</param>
-        /// <param name="due">The due date for the card (should be in UTC).</param>
-        /// <param name="dueComplete">Indicates if the card is complete (usually false when creating a new card).</param>
-        /// <param name="labelIds">The list of label IDs to assign to the card.</param>
-        /// <param name="memberIds">The list of member IDs to assign to the card.</param>
-        [Obsolete("Should not be used anymore. Instead use 'AddCardOptions' or Object initializer")]
-        public Card(string listId, string name, string description, DateTimeOffset? start, DateTimeOffset? due, bool dueComplete = false, List<string> labelIds = null, List<string> memberIds = null)
-        {
-            Name = name;
-            Description = description;
-            ListId = listId;
-            Start = start;
-            Due = due;
-            DueComplete = dueComplete;
-            LabelIds = labelIds;
-            MemberIds = memberIds;
-            InitializeLists();
-            if (memberIds != null)
-            {
-                MemberIds = memberIds;
-            }
-
-            if (labelIds != null)
-            {
-                LabelIds = labelIds;
-            }
-        }
 
         /// <summary>
         /// Initializes a new instance of the Card class for serialization purposes.
@@ -394,12 +345,6 @@ namespace TrelloDotNet.Model
         public bool HasLabel(Label label)
         {
             return LabelIds.Any(x => x == label.Id);
-        }
-
-        private void InitializeLists()
-        {
-            LabelIds = new List<string>();
-            MemberIds = new List<string>();
         }
     }
 }

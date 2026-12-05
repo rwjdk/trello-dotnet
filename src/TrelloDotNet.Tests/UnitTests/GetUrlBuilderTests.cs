@@ -78,7 +78,7 @@ public class GetUrlBuilderTests
             IncludeLists = GetBoardOptionsIncludeLists.Open
         };
 
-        const string expectedOptions = "?fields=name%2curl&lists=open&organization=false&filter=all&cards=none&labels=none&pluginData=false";
+        const string expectedOptions = "?fields=name%2curl&lists=open";
 
         Assert.Equal("boards/board1" + expectedOptions, GetUrlBuilder.GetBoard("board1", options));
         Assert.Equal("members/member1/boards/" + expectedOptions, GetUrlBuilder.GetBoardsForMember("member1", options));
@@ -94,7 +94,7 @@ public class GetUrlBuilderTests
             IncludeAttachments = GetCardOptionsIncludeAttachments.True
         };
 
-        const string expectedOptions = "?fields=name%2cidList&members=false&board=false&list=false&checklists=none&pluginData=false&stickers=false&customFieldItems=false&membersVoted=false&attachments=true";
+        const string expectedOptions = "?fields=name%2cidList&attachments=true";
 
         Assert.Equal("cards/card1" + expectedOptions, GetUrlBuilder.GetCard("card1", options));
         Assert.Equal("boards/board1/cards/" + expectedOptions, GetUrlBuilder.GetCardsOnBoard("board1", options));
@@ -111,7 +111,15 @@ public class GetUrlBuilderTests
             IncludeCards = GetListOptionsIncludeCards.OpenCards
         };
 
-        Assert.Equal("lists/list1?fields=name%2cclosed&board=false&cards=open", GetUrlBuilder.GetList("list1", options));
+        Assert.Equal("lists/list1?fields=name%2cclosed&cards=open", GetUrlBuilder.GetList("list1", options));
+    }
+
+    [Fact]
+    public void EmptyOptionsProduceNoQueryString()
+    {
+        Assert.Equal("boards/board1", GetUrlBuilder.GetBoard("board1", new GetBoardOptions()));
+        Assert.Equal("cards/card1", GetUrlBuilder.GetCard("card1", new GetCardOptions()));
+        Assert.Equal("lists/list1", GetUrlBuilder.GetList("list1", new GetListOptions()));
     }
 
     [Fact]

@@ -14,28 +14,28 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.TokenFields.IdModel)]
         [JsonInclude]
-        public string ModelId { get; private set; }
+        public string ModelId { get; internal set; }
 
         /// <summary>
         /// The Type of Model the ModelId represent (Member, Board or Organization)
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.TokenFields.ModelType)]
         [JsonInclude]
-        public string ModelType { get; private set; }
+        public string ModelType { get; internal set; }
 
         /// <summary>
         /// If the Token have Read rights or not
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.TokenFields.Read)]
         [JsonInclude]
-        public bool Read { get; private set; }
+        public bool Read { get; internal set; }
 
         /// <summary>
         /// If the Token have Write rights or not
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.TokenFields.Write)]
         [JsonInclude]
-        public bool Write { get; private set; }
+        public bool Write { get; internal set; }
     }
 }
 

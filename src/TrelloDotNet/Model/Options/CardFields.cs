@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+﻿using System;
 using System.Linq;
 using TrelloDotNet.Control;
 
@@ -41,6 +41,32 @@ namespace TrelloDotNet.Model.Options
             CardFieldsType.Subscribed,
             CardFieldsType.LastActivity);
 
+        internal static readonly CardFields MappedFields = new CardFields(
+            Constants.TrelloIds.CardFields.Closed,
+            Constants.TrelloIds.CardFields.DateLastActivity,
+            Constants.TrelloIds.CardFields.Desc,
+            Constants.TrelloIds.CardFields.Due,
+            Constants.TrelloIds.CardFields.DueComplete,
+            Constants.TrelloIds.CardFields.IdAttachmentCover,
+            Constants.TrelloIds.BoardFields.IdBoard,
+            Constants.TrelloIds.CardFields.IdChecklists,
+            Constants.TrelloIds.CardFields.IdLabels,
+            Constants.TrelloIds.ListFields.IdList,
+            Constants.TrelloIds.CardFields.IdMembers,
+            Constants.TrelloIds.CardFields.IdMembersVoted,
+            Constants.TrelloIds.CardFields.IdShort,
+            Constants.TrelloIds.CardFields.IsTemplate,
+            Constants.TrelloIds.LabelFields.Labels,
+            Constants.TrelloIds.CardFields.Name,
+            Constants.TrelloIds.ListFields.Pos,
+            Constants.TrelloIds.CardFields.ShortUrl,
+            Constants.TrelloIds.CardFields.Start,
+            Constants.TrelloIds.CardFields.Subscribed,
+            Constants.TrelloIds.CardFields.Url,
+            Constants.TrelloIds.CardFields.Cover,
+            Constants.TrelloIds.CardFields.CardRole,
+            Constants.TrelloIds.CardFields.MirrorSourceId);
+
         /// <summary>
         /// All Fields
         /// </summary>
@@ -66,14 +92,20 @@ namespace TrelloDotNet.Model.Options
 
         internal void AddIfMissing(CardFieldsType field)
         {
-            string propertyName = field.GetJsonPropertyName();
-            if (!Fields.Contains(propertyName))
+            AddIfMissing(field.GetJsonPropertyName());
+        }
+
+        internal void AddIfMissing(string propertyName)
+        {
+            if (Array.IndexOf(Fields, propertyName) >= 0)
             {
-                Fields = Fields.Union(new List<string>
-                {
-                    propertyName
-                }).ToArray();
+                return;
             }
+
+            string[] updated = new string[Fields.Length + 1];
+            Array.Copy(Fields, updated, Fields.Length);
+            updated[Fields.Length] = propertyName;
+            Fields = updated;
         }
     }
 }

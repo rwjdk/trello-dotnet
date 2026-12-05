@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Threading;
 using System.Threading.Tasks;
 using TrelloDotNet.Model;
 
@@ -13,6 +14,8 @@ namespace TrelloDotNet
         /// <param name="urlSuffix">API Suffix (the part after https://api.trello.com/1/ and before any URI parameters)</param>
         /// <param name="parameters">Additional query parameters for the request</param>
         /// <returns>The deserialized object from the response</returns>
+        [RequiresUnreferencedCode("Deserializing arbitrary custom types may require types that cannot be statically analyzed.")]
+        [RequiresDynamicCode("Deserializing arbitrary custom types may require dynamic code generation.")]
         public async Task<T> PostAsync<T>(string urlSuffix, params QueryParameter[] parameters)
         {
             return await PostAsync<T>(urlSuffix, CancellationToken.None, parameters);
@@ -26,9 +29,11 @@ namespace TrelloDotNet
         /// <param name="cancellationToken">Cancellation Token</param>
         /// <param name="parameters">Additional query parameters for the request</param>
         /// <returns>The deserialized object from the response</returns>
+        [RequiresUnreferencedCode("Deserializing arbitrary custom types may require types that cannot be statically analyzed.")]
+        [RequiresDynamicCode("Deserializing arbitrary custom types may require dynamic code generation.")]
         public async Task<T> PostAsync<T>(string urlSuffix, CancellationToken cancellationToken = default, params QueryParameter[] parameters)
         {
-            return await _apiRequestController.Post<T>(urlSuffix, cancellationToken, parameters);
+            return await _apiRequestController.PostCustom<T>(urlSuffix, cancellationToken, parameters);
         }
 
         /// <summary>
@@ -61,6 +66,8 @@ namespace TrelloDotNet
         /// <param name="urlSuffix">API Suffix (the part after https://api.trello.com/1/ and before any URI parameters)</param>
         /// <param name="parameters">Additional query parameters for the request</param>
         /// <returns>The deserialized object from the response</returns>
+        [RequiresUnreferencedCode("Deserializing arbitrary custom types may require types that cannot be statically analyzed.")]
+        [RequiresDynamicCode("Deserializing arbitrary custom types may require dynamic code generation.")]
         public async Task<T> PutAsync<T>(string urlSuffix, params QueryParameter[] parameters)
         {
             return await PutAsync<T>(urlSuffix, CancellationToken.None, parameters);
@@ -74,9 +81,11 @@ namespace TrelloDotNet
         /// <param name="cancellationToken">Cancellation Token</param>
         /// <param name="parameters">Additional query parameters for the request</param>
         /// <returns>The deserialized object from the response</returns>
+        [RequiresUnreferencedCode("Deserializing arbitrary custom types may require types that cannot be statically analyzed.")]
+        [RequiresDynamicCode("Deserializing arbitrary custom types may require dynamic code generation.")]
         public async Task<T> PutAsync<T>(string urlSuffix, CancellationToken cancellationToken = default, params QueryParameter[] parameters)
         {
-            return await _apiRequestController.Put<T>(urlSuffix, cancellationToken, parameters);
+            return await _apiRequestController.PutCustom<T>(urlSuffix, cancellationToken, parameters);
         }
 
         /// <summary>
@@ -134,6 +143,8 @@ namespace TrelloDotNet
         /// <param name="urlSuffix">API Suffix (the part after https://api.trello.com/1/ and before any URI parameters)</param>
         /// <param name="parameters">Additional query parameters for the request</param>
         /// <returns>The deserialized object from the response</returns>
+        [RequiresUnreferencedCode("Deserializing arbitrary custom types may require types that cannot be statically analyzed.")]
+        [RequiresDynamicCode("Deserializing arbitrary custom types may require dynamic code generation.")]
         public async Task<T> GetAsync<T>(string urlSuffix, params QueryParameter[] parameters)
         {
             return await GetAsync<T>(urlSuffix, CancellationToken.None, parameters);
@@ -147,9 +158,11 @@ namespace TrelloDotNet
         /// <param name="cancellationToken">Cancellation Token</param>
         /// <param name="parameters">Additional query parameters for the request</param>
         /// <returns>The deserialized object from the response</returns>
+        [RequiresUnreferencedCode("Deserializing arbitrary custom types may require types that cannot be statically analyzed.")]
+        [RequiresDynamicCode("Deserializing arbitrary custom types may require dynamic code generation.")]
         public async Task<T> GetAsync<T>(string urlSuffix, CancellationToken cancellationToken = default, params QueryParameter[] parameters)
         {
-            return await _apiRequestController.Get<T>(urlSuffix, cancellationToken, parameters);
+            return await _apiRequestController.GetCustom<T>(urlSuffix, cancellationToken, parameters);
         }
 
         /// <summary>

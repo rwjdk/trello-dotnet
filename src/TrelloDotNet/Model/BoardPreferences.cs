@@ -14,7 +14,7 @@ namespace TrelloDotNet.Model
         [JsonPropertyName(Constants.TrelloIds.BoardFields.PermissionLevel)]
         [JsonInclude]
         [JsonConverter(typeof(EnumViaJsonPropertyConverter<BoardPreferenceVisibility>))]
-        public BoardPreferenceVisibility Visibility { get; private set; }
+        public BoardPreferenceVisibility Visibility { get; internal set; }
 
         /// <summary>
         /// If the Completed Status is shown on the Card Front
@@ -22,7 +22,7 @@ namespace TrelloDotNet.Model
         [JsonPropertyName(Constants.TrelloIds.BoardFields.ShowCompleteStatus)]
         [JsonInclude]
         [JsonConverter(typeof(EnumViaJsonPropertyConverter<BoardPreferenceShowCompletedStatusOnCardFront>))]
-        public BoardPreferenceShowCompletedStatusOnCardFront ShowCompletedStatusOnCardFront { get; private set; }
+        public BoardPreferenceShowCompletedStatusOnCardFront ShowCompletedStatusOnCardFront { get; internal set; }
 
         /// <summary>
         /// If Card Covers are enabled on the board
@@ -30,7 +30,7 @@ namespace TrelloDotNet.Model
         [JsonPropertyName(Constants.TrelloIds.BoardFields.CardCovers)]
         [JsonInclude]
         [JsonConverter(typeof(EnumViaJsonPropertyConverter<BoardPreferenceCardCovers>))]
-        public BoardPreferenceCardCovers CardCovers { get; private set; }
+        public BoardPreferenceCardCovers CardCovers { get; internal set; }
 
         /// <summary>
         /// If Votes from the PowerUp Votes should be hidden from other Members or not (If a Member can only see their own votes)
@@ -38,7 +38,7 @@ namespace TrelloDotNet.Model
         [JsonPropertyName(Constants.TrelloIds.BoardFields.HideVotes)]
         [JsonInclude]
         [JsonConverter(typeof(EnumViaJsonPropertyConverter<BoardPreferenceHideVotes>))]
-        public BoardPreferenceHideVotes HideVotes { get; private set; }
+        public BoardPreferenceHideVotes HideVotes { get; internal set; }
 
         /// <summary>
         /// Who can vote (if the Vote PowerUp is enabled)
@@ -46,7 +46,7 @@ namespace TrelloDotNet.Model
         [JsonPropertyName(Constants.TrelloIds.BoardFields.Voting)]
         [JsonInclude]
         [JsonConverter(typeof(EnumViaJsonPropertyConverter<BoardPreferenceWhoCanVote>))]
-        public BoardPreferenceWhoCanVote WhoCanVote { get; private set; }
+        public BoardPreferenceWhoCanVote WhoCanVote { get; internal set; }
 
         /// <summary>
         /// Who can Comment
@@ -54,7 +54,7 @@ namespace TrelloDotNet.Model
         [JsonPropertyName(Constants.TrelloIds.BoardFields.Comments)]
         [JsonInclude]
         [JsonConverter(typeof(EnumViaJsonPropertyConverter<BoardPreferenceWhoCanComment>))]
-        public BoardPreferenceWhoCanComment WhoCanComment { get; private set; }
+        public BoardPreferenceWhoCanComment WhoCanComment { get; internal set; }
 
         /// <summary>
         /// Who can add/remove members to this board
@@ -62,7 +62,7 @@ namespace TrelloDotNet.Model
         [JsonPropertyName(Constants.TrelloIds.BoardFields.Invitations)]
         [JsonInclude]
         [JsonConverter(typeof(EnumViaJsonPropertyConverter<BoardPreferenceWhoCanAddAndRemoveMembers>))]
-        public BoardPreferenceWhoCanAddAndRemoveMembers WhoCanAddAndRemoveMembers { get; private set; }
+        public BoardPreferenceWhoCanAddAndRemoveMembers WhoCanAddAndRemoveMembers { get; internal set; }
 
         /// <summary>
         /// If Workspace Members Self-join this board
@@ -70,7 +70,7 @@ namespace TrelloDotNet.Model
         [JsonPropertyName(Constants.TrelloIds.BoardFields.SelfJoin)]
         [JsonInclude]
         [JsonConverter(typeof(EnumViaJsonPropertyConverter<BoardPreferenceSelfJoin>))]
-        public BoardPreferenceSelfJoin SelfJoin { get; private set; }
+        public BoardPreferenceSelfJoin SelfJoin { get; internal set; }
 
         /// <summary>
         /// The Card Aging type (require Card Aging PowerUp)
@@ -78,7 +78,7 @@ namespace TrelloDotNet.Model
         [JsonPropertyName(Constants.TrelloIds.BoardFields.CardAging)]
         [JsonInclude]
         [JsonConverter(typeof(EnumViaJsonPropertyConverter<BoardPreferenceCardAging>))]
-        public BoardPreferenceCardAging CardAging { get; private set; }
+        public BoardPreferenceCardAging CardAging { get; internal set; }
     }
 }
 

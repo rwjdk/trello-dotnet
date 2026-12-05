@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,6 +16,8 @@ namespace TrelloDotNet
     /// </summary>
     public partial class TrelloClient
     {
+        private static readonly HttpClient DefaultHttpClient = CreateDefaultHttpClient();
+
         /// <summary>
         /// Options for the client
         /// </summary>
@@ -22,7 +25,16 @@ namespace TrelloDotNet
 
         private readonly ApiRequestController _apiRequestController;
         private readonly QueryParametersBuilder _queryParametersBuilder;
-        private readonly HttpClient _staticHttpClient = new HttpClient();
+
+        private static HttpClient CreateDefaultHttpClient()
+        {
+            SocketsHttpHandler handler = new SocketsHttpHandler
+            {
+                AutomaticDecompression = DecompressionMethods.All,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(10)
+            };
+            return new HttpClient(handler);
+        }
 
         /// <summary>
         /// Initializes a new instance of the TrelloClient for communicating with the Trello API using the provided API Key and Token.
@@ -43,13 +55,8 @@ namespace TrelloDotNet
                 throw new ArgumentException("You need to specify a Token. Generate it on page: https://trello.com/power-ups/admin/");
             }
 
-            if (httpClient != null)
-            {
-                _staticHttpClient = httpClient;
-            }
-
             Options = options ?? new TrelloClientOptions();
-            _apiRequestController = new ApiRequestController(_staticHttpClient, apiKey, token, this);
+            _apiRequestController = new ApiRequestController(httpClient ?? DefaultHttpClient, apiKey, token, this);
             _queryParametersBuilder = new QueryParametersBuilder();
         }
 
@@ -60,13 +67,8 @@ namespace TrelloDotNet
                 throw new ArgumentNullException(nameof(tokenProvider));
             }
 
-            if (httpClient != null)
-            {
-                _staticHttpClient = httpClient;
-            }
-
             Options = options ?? new TrelloClientOptions();
-            _apiRequestController = new ApiRequestController(_staticHttpClient, tokenProvider, this);
+            _apiRequestController = new ApiRequestController(httpClient ?? DefaultHttpClient, tokenProvider, this);
             _queryParametersBuilder = new QueryParametersBuilder();
         }
 
@@ -159,48 +161,64 @@ namespace TrelloDotNet
             return await _apiRequestController.Get<TokenInformation>($"{UrlPaths.Tokens}/{_apiRequestController.Token}", cancellationToken);
         }
 
-        /// <summary>
-        /// Retrieves the inbox information (IDs) for the owner of the token used by this TrelloClient.
-        /// </summary>
-        /// <param name="cancellationToken">Cancellation Token</param>
-        /// <returns>The inbox information for the token owner</returns>
-        [Obsolete("In June 2026 Trello Stopped working with the Inbox over API. It is unknown if this is a bug or intentional choice, but added this warning for people to be aware")]
-        public async Task<TokenMemberInbox> GetTokenMemberInboxAsync(CancellationToken cancellationToken = default)
-        {
-            TokenMemberInformationInbox inbox = (await _apiRequestController.Get<TokenMemberInformationInbox>($"{UrlPaths.Members}/me?fields=inbox", cancellationToken));
-            if (inbox.Inbox != null)
-            {
-                List<Label> labels = await GetLabelsOfBoardAsync(inbox.Inbox.BoardId, cancellationToken);
-                inbox.Inbox.Labels = labels;
-                return inbox.Inbox;
-            }
-
-            return null;
-        }
-
         private static List<Card> OrderCards(List<Card> cards, CardsOrderBy? orderBy)
         {
-            switch (orderBy)
+            if (cards == null || cards.Count <= 1 || !orderBy.HasValue)
             {
-                case CardsOrderBy.CreateDateAsc:
-                    return cards.OrderBy(x => x.Created).ToList();
-                case CardsOrderBy.CreateDateDesc:
-                    return cards.OrderByDescending(x => x.Created).ToList();
-                case CardsOrderBy.StartDateAsc:
-                    return cards.OrderBy(x => x.Start).ToList();
-                case CardsOrderBy.StartDateDesc:
-                    return cards.OrderByDescending(x => x.Start).ToList();
-                case CardsOrderBy.DueDateAsc:
-                    return cards.OrderBy(x => x.Due).ToList();
-                case CardsOrderBy.DueDateDesc:
-                    return cards.OrderByDescending(x => x.Due).ToList();
-                case CardsOrderBy.NameAsc:
-                    return cards.OrderBy(x => x.Name).ToList();
-                case CardsOrderBy.NameDesc:
-                    return cards.OrderByDescending(x => x.Name).ToList();
+                return cards;
             }
 
-            return cards;
+            switch (orderBy.Value)
+            {
+                case CardsOrderBy.CreateDateAsc:
+                    cards.Sort((a, b) => CompareCardCreated(a, b));
+                    return cards;
+                case CardsOrderBy.CreateDateDesc:
+                    cards.Sort((a, b) => CompareCardCreated(b, a));
+                    return cards;
+                case CardsOrderBy.StartDateAsc:
+                    cards.Sort((a, b) => Nullable.Compare(a.Start, b.Start));
+                    return cards;
+                case CardsOrderBy.StartDateDesc:
+                    cards.Sort((a, b) => Nullable.Compare(b.Start, a.Start));
+                    return cards;
+                case CardsOrderBy.DueDateAsc:
+                    cards.Sort((a, b) => Nullable.Compare(a.Due, b.Due));
+                    return cards;
+                case CardsOrderBy.DueDateDesc:
+                    cards.Sort((a, b) => Nullable.Compare(b.Due, a.Due));
+                    return cards;
+                case CardsOrderBy.NameAsc:
+                    cards.Sort((a, b) => StringComparer.CurrentCulture.Compare(a.Name, b.Name));
+                    return cards;
+                case CardsOrderBy.NameDesc:
+                    cards.Sort((a, b) => StringComparer.CurrentCulture.Compare(b.Name, a.Name));
+                    return cards;
+                default:
+                    return cards;
+            }
+        }
+
+        private static int CompareCardCreated(Card a, Card b)
+        {
+            string idA = a.Id;
+            string idB = b.Id;
+            if (string.IsNullOrWhiteSpace(idA))
+            {
+                return string.IsNullOrWhiteSpace(idB) ? 0 : -1;
+            }
+
+            if (string.IsNullOrWhiteSpace(idB))
+            {
+                return 1;
+            }
+
+            if (idA.Length >= 8 && idB.Length >= 8)
+            {
+                return string.Compare(idA, 0, idB, 0, 8, StringComparison.OrdinalIgnoreCase);
+            }
+
+            return Nullable.Compare(a.Created, b.Created);
         }
 
         private List<Card> FilterCards(List<Card> cards, List<CardsFilterCondition> filterConditions)
@@ -211,6 +229,24 @@ namespace TrelloDotNet
             }
 
             return cards.Filter(filterConditions.ToArray());
+        }
+
+        private static bool HasAdditionalParameter(List<QueryParameter> additionalParameters, string parameterName)
+        {
+            if (additionalParameters == null || additionalParameters.Count == 0)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < additionalParameters.Count; i++)
+            {
+                if (string.Equals(additionalParameters[i]?.Name, parameterName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

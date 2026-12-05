@@ -12,8 +12,7 @@ namespace TrelloDotNet.Control
                 return null;
             }
 
-            string hexDecimalTimestampThatIsPartOfId = id.Substring(0, 8);
-            int decimalVersionInEpoch = int.Parse(hexDecimalTimestampThatIsPartOfId, NumberStyles.HexNumber);
+            int decimalVersionInEpoch = int.Parse(id.AsSpan(0, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
             return DateTimeOffset.FromUnixTimeSeconds(decimalVersionInEpoch);
         }
     }

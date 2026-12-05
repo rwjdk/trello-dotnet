@@ -17,7 +17,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ChecklistFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// Name of the Checklist
@@ -31,7 +31,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.IdCard)]
         [JsonInclude]
-        public string CardId { get; private set; }
+        public string CardId { get; internal set; }
 
         /// <summary>
         /// The position of the Checklist on the card

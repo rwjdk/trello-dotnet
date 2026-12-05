@@ -9,11 +9,30 @@ namespace TrelloDotNet.Tests.UnitTests;
 public class CredentialsModeTests
 {
     [Fact]
-    public async Task GetAsync_SendsCredentialsInQueryString_ByDefault()
+    public async Task GetAsync_SendsCredentialsInAuthorizationHeader_ByDefault()
     {
         RecordingHandler handler = new RecordingHandler();
         using HttpClient httpClient = new HttpClient(handler);
         TrelloClient client = new TrelloClient("key", "token", httpClient: httpClient);
+
+        _ = await client.GetAsync("members/me", cancellationToken: TestContext.Current.CancellationToken);
+
+        RecordedRequest request = Assert.Single(handler.Requests);
+        Assert.Equal(string.Empty, request.Query);
+        Assert.Equal("OAuth", request.AuthorizationScheme);
+        Assert.Contains("oauth_consumer_key=\"key\"", request.AuthorizationParameter, StringComparison.Ordinal);
+        Assert.Contains("oauth_token=\"token\"", request.AuthorizationParameter, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetAsync_SendsCredentialsInQueryString_WhenQueryStringModeIsSelected()
+    {
+        RecordingHandler handler = new RecordingHandler();
+        using HttpClient httpClient = new HttpClient(handler);
+        TrelloClient client = new TrelloClient("key", "token", new TrelloClientOptions
+        {
+            SendCredentialsMode = SendCredentialsMode.QueryString
+        }, httpClient);
 
         _ = await client.GetAsync("members/me", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -28,7 +47,10 @@ public class CredentialsModeTests
     {
         RecordingHandler handler = new RecordingHandler();
         using HttpClient httpClient = new HttpClient(handler);
-        TrelloClient client = new TrelloClient("key", "token", httpClient: httpClient);
+        TrelloClient client = new TrelloClient("key", "token", new TrelloClientOptions
+        {
+            SendCredentialsMode = SendCredentialsMode.QueryString
+        }, httpClient);
 
         _ = await client.GetAsync("members/me", TestContext.Current.CancellationToken, new QueryParameter("name", "Hello World"));
 
@@ -43,7 +65,10 @@ public class CredentialsModeTests
     {
         RecordingHandler handler = new RecordingHandler();
         using HttpClient httpClient = new HttpClient(handler);
-        TrelloClient client = new TrelloClient("key", "token", httpClient: httpClient);
+        TrelloClient client = new TrelloClient("key", "token", new TrelloClientOptions
+        {
+            SendCredentialsMode = SendCredentialsMode.QueryString
+        }, httpClient);
 
         _ = await client.GetAsync("members/me?fields=username", cancellationToken: TestContext.Current.CancellationToken);
 

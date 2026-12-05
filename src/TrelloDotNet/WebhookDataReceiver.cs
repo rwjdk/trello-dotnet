@@ -1,4 +1,6 @@
 ﻿using System.Text.Json;
+using System.Threading.Tasks;
+using TrelloDotNet.Control;
 using TrelloDotNet.Control.Webhook;
 using TrelloDotNet.Model.Webhook;
 
@@ -21,17 +23,12 @@ namespace TrelloDotNet
         }
 
         /// <summary>
-        /// Class that can turn data from an into events based on what the data contain
+        /// Processes raw incoming webhook JSON and fires matching basic and smart events.
         /// </summary>
         /// <param name="json">The raw incoming JSON</param>
         /// <param name="signature">Signature from X-Trello-Webhook header for signature validation</param>
         /// <param name="webhookUrl">Webhook URL for signature validation</param>
-        /// <returns>If the Event was processed (aka it was a supported event)</returns>
-#pragma warning disable IDE1006 // Naming Styles
-        // ReSharper disable once InconsistentNaming
-        // ReSharper disable once AsyncVoidMethod
-        public async void ProcessJsonIntoEvents(string json, string signature = null, string webhookUrl = null)
-#pragma warning restore IDE1006 // Naming Styles
+        public async Task ProcessJsonIntoEventsAsync(string json, string signature = null, string webhookUrl = null)
         {
             if (string.IsNullOrWhiteSpace(json))
             {
@@ -44,9 +41,9 @@ namespace TrelloDotNet
                 return; // Invalid signature
             }
 
-            WebhookNotification webhookNotification = JsonSerializer.Deserialize<WebhookNotification>(json);
+            WebhookNotification webhookNotification = JsonSerializer.Deserialize(json, TrelloJsonSerializerContext.Default.WebhookNotification);
             BasicEvents.FireEvent(webhookNotification.Action);
-            await SmartEvents.FireEvent(webhookNotification.Action, _trelloClient);
+            await SmartEvents.FireEvent(webhookNotification.Action, _trelloClient).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -56,7 +53,7 @@ namespace TrelloDotNet
         /// <returns>C# Class representing the JSON</returns>
         public WebhookNotification ConvertJsonToWebhookNotification(string json)
         {
-            WebhookNotification result = JsonSerializer.Deserialize<WebhookNotification>(json);
+            WebhookNotification result = JsonSerializer.Deserialize(json, TrelloJsonSerializerContext.Default.WebhookNotification);
             SetTrelloClientAndParents(result.Action);
             return result;
         }
@@ -108,7 +105,7 @@ namespace TrelloDotNet
         /// <returns>C# Class representing the JSON</returns>
         public WebhookNotificationBoard ConvertJsonToWebhookNotificationBoard(string json)
         {
-            WebhookNotificationBoard result = JsonSerializer.Deserialize<WebhookNotificationBoard>(json);
+            WebhookNotificationBoard result = JsonSerializer.Deserialize(json, TrelloJsonSerializerContext.Default.WebhookNotificationBoard);
             SetTrelloClientAndParents(result.Action);
             return result;
         }
@@ -120,7 +117,7 @@ namespace TrelloDotNet
         /// <returns>C# Class representing the JSON</returns>
         public WebhookNotificationCard ConvertJsonToWebhookNotificationCard(string json)
         {
-            WebhookNotificationCard result = JsonSerializer.Deserialize<WebhookNotificationCard>(json);
+            WebhookNotificationCard result = JsonSerializer.Deserialize(json, TrelloJsonSerializerContext.Default.WebhookNotificationCard);
             SetTrelloClientAndParents(result.Action);
             return result;
         }
@@ -132,7 +129,7 @@ namespace TrelloDotNet
         /// <returns>C# Class representing the JSON</returns>
         public WebhookNotificationList ConvertJsonToWebhookNotificationList(string json)
         {
-            WebhookNotificationList result = JsonSerializer.Deserialize<WebhookNotificationList>(json);
+            WebhookNotificationList result = JsonSerializer.Deserialize(json, TrelloJsonSerializerContext.Default.WebhookNotificationList);
             SetTrelloClientAndParents(result.Action);
             return result;
         }
@@ -144,7 +141,7 @@ namespace TrelloDotNet
         /// <returns>C# Class representing the JSON</returns>
         public WebhookNotificationMember ConvertJsonToWebhookNotificationMember(string json)
         {
-            WebhookNotificationMember result = JsonSerializer.Deserialize<WebhookNotificationMember>(json);
+            WebhookNotificationMember result = JsonSerializer.Deserialize(json, TrelloJsonSerializerContext.Default.WebhookNotificationMember);
             SetTrelloClientAndParents(result.Action);
             return result;
         }

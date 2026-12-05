@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using TrelloDotNet.Control;
 using TrelloDotNet.Model;
 
 namespace TrelloDotNet
@@ -34,7 +35,7 @@ namespace TrelloDotNet
             }
 
             coverToAdd.PrepareForAddUpdate();
-            string payload = $"{{\"cover\":{JsonSerializer.Serialize(coverToAdd)}}}";
+            string payload = $"{{\"cover\":{JsonSerializer.Serialize(coverToAdd, TrelloJsonSerializerContext.Default.CardCover)}}}";
             return await _apiRequestController.PutWithJsonPayload<Card>($"{UrlPaths.Cards}/{cardId}", cancellationToken, payload);
         }
 

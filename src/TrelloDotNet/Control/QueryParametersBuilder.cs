@@ -1,6 +1,9 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Reflection;
 using System.Text.Json.Serialization;
 using TrelloDotNet.Model;
@@ -9,75 +12,159 @@ namespace TrelloDotNet.Control
 {
     internal class QueryParametersBuilder
     {
-        internal QueryParameter[] GetViaQueryParameterAttributes<T>(T instance)
+        private enum SupportedPropertyKind
         {
-            Type type = instance.GetType();
-            PropertyInfo[] propertyInfos = type.GetProperties();
-            List<QueryParameter> parameters = new List<QueryParameter>();
-            foreach (PropertyInfo updateableProperty in propertyInfos)
+            String,
+            Int,
+            Decimal,
+            DateTimeOffset,
+            Bool,
+            StringList,
+            Enum,
+            Unsupported
+        }
+
+        private sealed class QueryPropertyDescriptor
+        {
+            public string JsonName { get; }
+            public bool IncludeIfNull { get; }
+            public SupportedPropertyKind Kind { get; }
+            public Type PropertyType { get; }
+            public Func<object, object> Getter { get; }
+
+            public QueryPropertyDescriptor(string jsonName, bool includeIfNull, SupportedPropertyKind kind, Type propertyType, Func<object, object> getter)
             {
-                object[] updateableAttributes = updateableProperty.GetCustomAttributes(typeof(QueryParameterAttribute), true);
-                if (!updateableAttributes.Any())
+                JsonName = jsonName;
+                IncludeIfNull = includeIfNull;
+                Kind = kind;
+                PropertyType = propertyType;
+                Getter = getter;
+            }
+        }
+
+        private static readonly ConcurrentDictionary<Type, QueryPropertyDescriptor[]> PropertyCache = new ConcurrentDictionary<Type, QueryPropertyDescriptor[]>();
+
+        internal QueryParameter[] GetViaQueryParameterAttributes<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(T instance)
+        {
+            QueryPropertyDescriptor[] descriptors = PropertyCache.GetOrAdd(typeof(T), static type => BuildDescriptors(type));
+            List<QueryParameter> parameters = new List<QueryParameter>(descriptors.Length);
+
+            foreach (QueryPropertyDescriptor descriptor in descriptors)
+            {
+                object rawValue = descriptor.Getter(instance);
+                if (rawValue == null && !descriptor.IncludeIfNull)
                 {
                     continue;
                 }
 
-                object[] jsonPropertyNameAttributes = updateableProperty.GetCustomAttributes(typeof(JsonPropertyNameAttribute), true);
-                if (!jsonPropertyNameAttributes.Any())
+                switch (descriptor.Kind)
                 {
-                    continue;
-                }
-
-                JsonPropertyNameAttribute jsonPropertyName = (JsonPropertyNameAttribute)jsonPropertyNameAttributes.First();
-                QueryParameterAttribute updateableAttribute = (QueryParameterAttribute)updateableAttributes.First();
-                Type updateablePropertyType = updateableProperty.PropertyType;
-
-                object rawValue = updateableProperty.GetValue(instance);
-                if (rawValue == null && !updateableAttribute.IncludeIfNull)
-                {
-                    continue;
-                }
-
-                if (updateablePropertyType == typeof(string))
-                {
-                    parameters.Add(rawValue == null ? new QueryParameter(jsonPropertyName.Name, string.Empty) : new QueryParameter(jsonPropertyName.Name, (string)rawValue));
-                }
-                else if (updateablePropertyType == typeof(int) || updateablePropertyType == typeof(int?))
-                {
-                    parameters.Add(new QueryParameter(jsonPropertyName.Name, (int?)rawValue));
-                }
-                else if (updateablePropertyType == typeof(decimal) || updateablePropertyType == typeof(decimal?))
-                {
-                    parameters.Add(new QueryParameter(jsonPropertyName.Name, (decimal?)rawValue));
-                }
-                else if (updateablePropertyType == typeof(DateTimeOffset) || updateablePropertyType == typeof(DateTimeOffset?))
-                {
-                    parameters.Add(new QueryParameter(jsonPropertyName.Name, (DateTimeOffset?)rawValue));
-                }
-                else if (updateablePropertyType == typeof(bool))
-                {
-                    parameters.Add(new QueryParameter(jsonPropertyName.Name, (bool?)rawValue));
-                }
-                else if (updateablePropertyType == typeof(bool?))
-                {
-                    parameters.Add(new QueryParameter(jsonPropertyName.Name, (bool?)rawValue));
-                }
-                else if (updateablePropertyType == typeof(List<string>))
-                {
-                    List<string> list = (List<string>)rawValue;
-                    parameters.Add(list == null ? new QueryParameter(jsonPropertyName.Name, string.Empty) : new QueryParameter(jsonPropertyName.Name, list));
-                }
-                else if (updateablePropertyType.BaseType == typeof(Enum))
-                {
-                    parameters.Add(new QueryParameter(jsonPropertyName.Name, ((Enum)rawValue).GetJsonPropertyName()));
-                }
-                else
-                {
-                    throw new Exception($"Unsupported type of Property: {jsonPropertyName.Name} - Type: {updateablePropertyType}");
+                    case SupportedPropertyKind.String:
+                        parameters.Add(rawValue == null ? new QueryParameter(descriptor.JsonName, string.Empty) : new QueryParameter(descriptor.JsonName, (string)rawValue));
+                        break;
+                    case SupportedPropertyKind.Int:
+                        parameters.Add(new QueryParameter(descriptor.JsonName, (int?)rawValue));
+                        break;
+                    case SupportedPropertyKind.Decimal:
+                        parameters.Add(new QueryParameter(descriptor.JsonName, (decimal?)rawValue));
+                        break;
+                    case SupportedPropertyKind.DateTimeOffset:
+                        parameters.Add(new QueryParameter(descriptor.JsonName, (DateTimeOffset?)rawValue));
+                        break;
+                    case SupportedPropertyKind.Bool:
+                        parameters.Add(new QueryParameter(descriptor.JsonName, (bool?)rawValue));
+                        break;
+                    case SupportedPropertyKind.StringList:
+                        List<string> list = (List<string>)rawValue;
+                        parameters.Add(list == null ? new QueryParameter(descriptor.JsonName, string.Empty) : new QueryParameter(descriptor.JsonName, list));
+                        break;
+                    case SupportedPropertyKind.Enum:
+                        parameters.Add(new QueryParameter(descriptor.JsonName, ((Enum)rawValue).GetJsonPropertyName()));
+                        break;
+                    default:
+                        throw new Exception($"Unsupported type of Property: {descriptor.JsonName} - Type: {descriptor.PropertyType}");
                 }
             }
 
             return parameters.ToArray();
+        }
+
+        [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "All types passed to QueryParametersBuilder are annotated with DynamicallyAccessedMemberTypes.PublicProperties.")]
+        private static QueryPropertyDescriptor[] BuildDescriptors(Type type)
+        {
+            PropertyInfo[] propertyInfos = type.GetProperties();
+            List<QueryPropertyDescriptor> descriptors = new List<QueryPropertyDescriptor>();
+
+            foreach (PropertyInfo property in propertyInfos)
+            {
+                object[] updateableAttributes = property.GetCustomAttributes(typeof(QueryParameterAttribute), true);
+                if (updateableAttributes.Length == 0)
+                {
+                    continue;
+                }
+
+                object[] jsonPropertyNameAttributes = property.GetCustomAttributes(typeof(JsonPropertyNameAttribute), true);
+                if (jsonPropertyNameAttributes.Length == 0)
+                {
+                    continue;
+                }
+
+                JsonPropertyNameAttribute jsonPropertyName = (JsonPropertyNameAttribute)jsonPropertyNameAttributes[0];
+                QueryParameterAttribute updateableAttribute = (QueryParameterAttribute)updateableAttributes[0];
+                Type propertyType = property.PropertyType;
+
+                SupportedPropertyKind kind;
+                if (propertyType == typeof(string))
+                {
+                    kind = SupportedPropertyKind.String;
+                }
+                else if (propertyType == typeof(int) || propertyType == typeof(int?))
+                {
+                    kind = SupportedPropertyKind.Int;
+                }
+                else if (propertyType == typeof(decimal) || propertyType == typeof(decimal?))
+                {
+                    kind = SupportedPropertyKind.Decimal;
+                }
+                else if (propertyType == typeof(DateTimeOffset) || propertyType == typeof(DateTimeOffset?))
+                {
+                    kind = SupportedPropertyKind.DateTimeOffset;
+                }
+                else if (propertyType == typeof(bool) || propertyType == typeof(bool?))
+                {
+                    kind = SupportedPropertyKind.Bool;
+                }
+                else if (propertyType == typeof(List<string>))
+                {
+                    kind = SupportedPropertyKind.StringList;
+                }
+                else if (propertyType.BaseType == typeof(Enum))
+                {
+                    kind = SupportedPropertyKind.Enum;
+                }
+                else
+                {
+                    kind = SupportedPropertyKind.Unsupported;
+                }
+
+                descriptors.Add(new QueryPropertyDescriptor(
+                    jsonPropertyName.Name,
+                    updateableAttribute.IncludeIfNull,
+                    kind,
+                    propertyType,
+                    CompileGetter(type, property)));
+            }
+
+            return descriptors.ToArray();
+        }
+
+        private static Func<object, object> CompileGetter(Type declaringType, PropertyInfo property)
+        {
+            ParameterExpression instanceParam = Expression.Parameter(typeof(object), "instance");
+            UnaryExpression typedInstance = Expression.Convert(instanceParam, declaringType);
+            MemberExpression propertyAccess = Expression.Property(typedInstance, property);
+            UnaryExpression boxedResult = Expression.Convert(propertyAccess, typeof(object));
+            return Expression.Lambda<Func<object, object>>(boxedResult, instanceParam).Compile();
         }
 
         internal void AdjustForNamedPosition(IEnumerable<QueryParameter> parameters, NamedPosition? namedPosition)

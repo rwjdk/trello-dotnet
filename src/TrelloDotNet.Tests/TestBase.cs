@@ -69,10 +69,13 @@ public abstract class TestBase
         return Environment.GetEnvironmentVariable(name) ?? configuration[name];
     }
 
-    private static readonly SocketsHttpHandler SharedTestHandler = new()
+    private static readonly HttpClient SharedTestHttpClient = new(new SocketsHttpHandler
     {
         AutomaticDecompression = DecompressionMethods.All,
         PooledConnectionLifetime = TimeSpan.FromMinutes(10)
+    })
+    {
+        Timeout = TimeSpan.FromMinutes(5)
     };
 
     private static TrelloClient CreateClient(string apiKey, string token)
@@ -83,10 +86,7 @@ public abstract class TestBase
             DelayInSecondsToWaitInTokenLimitExceededRetry = 3
         };
 
-        return new TrelloClient(apiKey, token, trelloClientOptions, new HttpClient(SharedTestHandler, disposeHandler: false)
-        {
-            Timeout = TimeSpan.FromMinutes(5)
-        });
+        return new TrelloClient(apiKey, token, trelloClientOptions, SharedTestHttpClient);
     }
 
     protected async Task<T> EventuallyAsync<T>(Func<Task<T>> action, Func<T, bool> condition, TimeSpan? timeout = null)

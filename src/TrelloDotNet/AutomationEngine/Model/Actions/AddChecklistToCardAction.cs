@@ -55,8 +55,8 @@ namespace TrelloDotNet.AutomationEngine.Model.Actions
                 ChecklistToAdd.Items = new List<ChecklistItem>();
             }
 
-            string checklistToAddAsJson = JsonSerializer.Serialize(ChecklistToAdd);
-            Checklist clone = JsonSerializer.Deserialize<Checklist>(checklistToAddAsJson);
+            string checklistToAddAsJson = JsonSerializer.Serialize(ChecklistToAdd, TrelloDotNet.Control.TrelloJsonSerializerContext.Default.Checklist);
+            Checklist clone = JsonSerializer.Deserialize(checklistToAddAsJson, TrelloDotNet.Control.TrelloJsonSerializerContext.Default.Checklist);
             if (clone.Name != null)
             {
                 clone.Name = clone.Name.Replace("**ID**", webhookAction.Data.Card.Id).Replace("**NAME**", webhookAction.Data.Card.Name);

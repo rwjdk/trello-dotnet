@@ -19,7 +19,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ListFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// Name of the List
@@ -69,7 +69,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ListFields.SoftLimit)]
         [JsonInclude]
-        public int? SoftLimit { get; private set; }
+        public int? SoftLimit { get; internal set; }
 
         /// <summary>
         /// Creation date of the List (stored in UTC)

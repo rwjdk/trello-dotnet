@@ -15,7 +15,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.OrganizationFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// Name of the Organization (Please Note: This name need lowercase and need to be Unique among all Trello users worldwide. If provided is not unique during add, API will make it unique). If non is provided one will be generated (in update, it needs to be unique)
@@ -46,7 +46,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.OrganizationFields.Url)]
         [JsonInclude]
-        public string Url { get; private set; }
+        public string Url { get; internal set; }
 
         /// <summary>
         /// Website of the Organization (optional)
@@ -60,14 +60,14 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.Memberships)]
         [JsonInclude]
-        public List<Membership> Memberships { get; private set; }
+        public List<Membership> Memberships { get; internal set; }
 
         /// <summary>
         /// Id of Boards Linked to the Workspace
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.BoardFields.IdBoards)]
         [JsonInclude]
-        public List<string> BoardIds { get; private set; }
+        public List<string> BoardIds { get; internal set; }
 
 
         /// <summary>

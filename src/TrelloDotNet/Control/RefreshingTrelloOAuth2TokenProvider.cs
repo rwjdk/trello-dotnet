@@ -14,10 +14,10 @@ namespace TrelloDotNet.Control
         private readonly HttpClient _httpClient;
         private readonly TrelloOAuth2RefreshTokenSaver _refreshTokenSaver;
         private readonly SemaphoreSlim _lock = new SemaphoreSlim(1, 1);
-        private string _accessToken;
+        private volatile string _accessToken;
         private string _refreshToken;
-        private DateTimeOffset _accessTokenExpiresAt;
-        private bool _refreshTokenIsPersisted = true;
+        private long _accessTokenExpiresAtUtcTicks;
+        private volatile bool _refreshTokenIsPersisted = true;
 
         internal RefreshingTrelloOAuth2TokenProvider(
             string clientId,
@@ -45,16 +45,24 @@ namespace TrelloDotNet.Control
 
         public async Task<string> GetAccessTokenAsync(CancellationToken cancellationToken = default)
         {
-            await _lock.WaitAsync(cancellationToken);
+            string cachedToken = _accessToken;
+            if (_refreshTokenIsPersisted &&
+                !string.IsNullOrWhiteSpace(cachedToken) &&
+                DateTimeOffset.UtcNow.UtcTicks < Interlocked.Read(ref _accessTokenExpiresAtUtcTicks) - RefreshBeforeExpiration.Ticks)
+            {
+                return cachedToken;
+            }
+
+            await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
                 if (!_refreshTokenIsPersisted)
                 {
-                    await PersistRefreshTokenAsync();
+                    await PersistRefreshTokenAsync().ConfigureAwait(false);
                 }
 
                 if (!string.IsNullOrWhiteSpace(_accessToken) &&
-                    DateTimeOffset.UtcNow < _accessTokenExpiresAt.Subtract(RefreshBeforeExpiration))
+                    DateTimeOffset.UtcNow.UtcTicks < Interlocked.Read(ref _accessTokenExpiresAtUtcTicks) - RefreshBeforeExpiration.Ticks)
                 {
                     return _accessToken;
                 }
@@ -64,7 +72,7 @@ namespace TrelloDotNet.Control
                     _refreshToken,
                     _clientSecret,
                     _httpClient,
-                    cancellationToken);
+                    cancellationToken).ConfigureAwait(false);
                 if (string.IsNullOrWhiteSpace(token.AccessToken) || string.IsNullOrWhiteSpace(token.RefreshToken))
                 {
                     throw new InvalidOperationException("The OAuth 2.0 token endpoint did not return both an access token and a refresh token.");
@@ -72,10 +80,10 @@ namespace TrelloDotNet.Control
 
                 _accessToken = token.AccessToken;
                 _refreshToken = token.RefreshToken;
-                _accessTokenExpiresAt = DateTimeOffset.UtcNow.AddSeconds(token.ExpiresIn);
+                Interlocked.Exchange(ref _accessTokenExpiresAtUtcTicks, DateTimeOffset.UtcNow.AddSeconds(token.ExpiresIn).UtcTicks);
                 _refreshTokenIsPersisted = false;
 
-                await PersistRefreshTokenAsync();
+                await PersistRefreshTokenAsync().ConfigureAwait(false);
                 return _accessToken;
             }
             finally

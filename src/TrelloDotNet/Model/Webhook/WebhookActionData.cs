@@ -13,70 +13,70 @@ namespace TrelloDotNet.Model.Webhook
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ListFields.List)]
         [JsonInclude]
-        public WebhookActionDataList List { get; private set; }
+        public WebhookActionDataList List { get; internal set; }
 
         /// <summary>
         /// Board Data Object
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.BoardFields.Board)]
         [JsonInclude]
-        public WebhookActionDataBoard Board { get; private set; }
+        public WebhookActionDataBoard Board { get; internal set; }
 
         /// <summary>
         /// Card Data Object
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.Card)]
         [JsonInclude]
-        public WebhookActionDataCard Card { get; private set; }
+        public WebhookActionDataCard Card { get; internal set; }
 
         /// <summary>
         /// Label Data Object
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.LabelFields.Label)]
         [JsonInclude]
-        public WebhookActionDataLabel Label { get; private set; }
+        public WebhookActionDataLabel Label { get; internal set; }
 
         /// <summary>
         /// Checklist Data Object
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ChecklistFields.Checklist)]
         [JsonInclude]
-        public WebhookActionDataChecklist Checklist { get; private set; }
+        public WebhookActionDataChecklist Checklist { get; internal set; }
 
         /// <summary>
         /// CheckItem Data Object
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ChecklistFields.CheckItem)]
         [JsonInclude]
-        public WebhookActionDataCheckItem CheckItem { get; private set; }
+        public WebhookActionDataCheckItem CheckItem { get; internal set; }
 
         /// <summary>
         /// Before List
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ListFields.ListBefore)]
         [JsonInclude]
-        public WebhookActionDataList ListBefore { get; private set; }
+        public WebhookActionDataList ListBefore { get; internal set; }
 
         /// <summary>
         /// After List
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ListFields.ListAfter)]
         [JsonInclude]
-        public WebhookActionDataList ListAfter { get; private set; }
+        public WebhookActionDataList ListAfter { get; internal set; }
 
         /// <summary>
         /// Old
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.Old)]
         [JsonInclude]
-        public WebhookActionDataOld Old { get; private set; }
+        public WebhookActionDataOld Old { get; internal set; }
 
         /// <summary>
         /// Organization Data
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.OrganizationFields.Organization)]
         [JsonInclude]
-        public WebhookActionDataOrganization Organization { get; private set; }
+        public WebhookActionDataOrganization Organization { get; internal set; }
 
         /// <summary>
         /// Member
@@ -91,49 +91,49 @@ namespace TrelloDotNet.Model.Webhook
         [JsonPropertyName(Constants.TrelloIds.MemberFields.MemberType)]
         [JsonInclude]
         [JsonConverter(typeof(EnumViaJsonPropertyConverter<MembershipType>))]
-        public MembershipType MemberType { get; private set; }
+        public MembershipType MemberType { get; internal set; }
 
         /// <summary>
         /// The Id of an Added Member (Only there when event is 'addMemberToBoard')
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.IdMemberAdded)]
         [JsonInclude]
-        public string MemberIdAdded { get; private set; }
+        public string MemberIdAdded { get; internal set; }
 
         /// <summary>
         /// BoardTarget of the Action (Only there when event is 'moveCardFromBoard')
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.BoardFields.BoardTarget)]
         [JsonInclude]
-        public WebhookActionDataBoard BoardTarget { get; private set; }
+        public WebhookActionDataBoard BoardTarget { get; internal set; }
 
         /// <summary>
         /// BoardSource of the Action (Only there when event is 'moveCardToBoard')
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.BoardFields.BoardSource)]
         [JsonInclude]
-        public WebhookActionDataBoard BoardSource { get; private set; }
+        public WebhookActionDataBoard BoardSource { get; internal set; }
 
         /// <summary>
         /// Attachment Data Object
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.AttachmentFields.Attachment)]
         [JsonInclude]
-        public WebhookActionDataAttachment Attachment { get; private set; }
+        public WebhookActionDataAttachment Attachment { get; internal set; }
 
         /// <summary>
         /// Plugin of the Action (Only there when event is 'enablePlugin' or 'disablePlugin')
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.PluginFields.Plugin)]
         [JsonInclude]
-        public WebhookActionDataPlugin Plugin { get; private set; }
+        public WebhookActionDataPlugin Plugin { get; internal set; }
         
         /// <summary>
         /// Text of action
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.Text)]
         [JsonInclude]
-        public string Text { get; private set; }
+        public string Text { get; internal set; }
 
         /// <summary>
         /// Parent

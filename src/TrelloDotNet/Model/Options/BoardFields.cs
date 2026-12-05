@@ -14,6 +14,18 @@ namespace TrelloDotNet.Model.Options
         /// </summary>
         internal string[] Fields { get; }
 
+        internal static readonly BoardFields MappedFields = new BoardFields(
+            Constants.TrelloIds.BoardFields.Name,
+            Constants.TrelloIds.BoardFields.Desc,
+            Constants.TrelloIds.BoardFields.Url,
+            Constants.TrelloIds.BoardFields.ShortUrl,
+            Constants.TrelloIds.BoardFields.Closed,
+            Constants.TrelloIds.OrganizationFields.IdOrganization,
+            Constants.TrelloIds.BoardFields.IdEnterprise,
+            Constants.TrelloIds.BoardFields.Pinned,
+            Constants.TrelloIds.BoardFields.Prefs,
+            Constants.TrelloIds.BoardFields.Subscribed);
+
         /// <summary>
         /// Include all fields 
         /// </summary>

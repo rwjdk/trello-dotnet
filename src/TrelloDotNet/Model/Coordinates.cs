@@ -14,14 +14,14 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.Longitude)]
         [JsonInclude]
-        public decimal Longitude { get; private set; }
+        public decimal Longitude { get; internal set; }
 
         /// <summary>
         /// latitude
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.Latitude)]
         [JsonInclude]
-        public decimal Latitude { get; private set; }
+        public decimal Latitude { get; internal set; }
 
         internal static Coordinates CreateDummy()
         {

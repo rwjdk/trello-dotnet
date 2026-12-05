@@ -18,7 +18,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.BoardFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// Name of the Board.
@@ -39,21 +39,21 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.BoardFields.Url)]
         [JsonInclude]
-        public string Url { get; private set; }
+        public string Url { get; internal set; }
 
         /// <summary>
         /// Short URL to the Board.
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.BoardFields.ShortUrl)]
         [JsonInclude]
-        public string ShortUrl { get; private set; }
+        public string ShortUrl { get; internal set; }
 
         /// <summary>
         /// True if the Board is archived (closed).
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.BoardFields.Closed)]
         [JsonInclude]
-        public bool Closed { get; private set; }
+        public bool Closed { get; internal set; }
 
         /// <summary>
         /// Organization ID for the Board.
@@ -67,21 +67,21 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.OrganizationFields.Organization)]
         [JsonInclude]
-        public Organization Organization { get; private set; }
+        public Organization Organization { get; internal set; }
 
         /// <summary>
         /// Enterprise ID for the Board.
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.BoardFields.IdEnterprise)]
         [JsonInclude]
-        public string EnterpriseId { get; private set; }
+        public string EnterpriseId { get; internal set; }
 
         /// <summary>
         /// True if the Board is pinned for the user.
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.BoardFields.Pinned)]
         [JsonInclude]
-        public bool Pinned { get; private set; }
+        public bool Pinned { get; internal set; }
 
         /// <summary>
         /// Date and time the Board was created (UTC).
@@ -94,7 +94,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.Actions)]
         [JsonInclude]
-        public List<TrelloAction> Actions { get; private set; }
+        public List<TrelloAction> Actions { get; internal set; }
 
         /// <summary>
         /// Cards on the Board. Only populated if 'IncludeCards' in GetBoardOptions is not None.
@@ -108,28 +108,28 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.LabelFields.Labels)]
         [JsonInclude]
-        public List<Label> Labels { get; private set; }
+        public List<Label> Labels { get; internal set; }
 
         /// <summary>
         /// Lists on the Board. Only populated if 'IncludeLists' in GetBoardOptions is set.
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ListFields.Lists)]
         [JsonInclude]
-        public List<List> Lists { get; private set; }
+        public List<List> Lists { get; internal set; }
 
         /// <summary>
         /// Plugin data for the Board. Only populated if GetBoardOptions.IncludePluginData is used.
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.PluginFields.PluginData)]
         [JsonInclude]
-        public List<PluginData> PluginData { get; private set; }
+        public List<PluginData> PluginData { get; internal set; }
 
         /// <summary>
         /// Preferences and settings for the Board.
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.BoardFields.Prefs)]
         [JsonInclude]
-        public BoardPreferences Preferences { get; private set; }
+        public BoardPreferences Preferences { get; internal set; }
 
         /// <summary>
         /// If the Token-use is Subscribed (Watching) the board. (Only populated if BoardFields.Subscribed is requested in GetBoardOptions)

@@ -12,14 +12,14 @@ namespace TrelloDotNet.Model.Search
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.Text)]
         [JsonInclude]
-        public string Text { get; private set; }
+        public string Text { get; internal set; }
 
         /// <summary>
         /// If the search was partial search term matching
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.SearchFields.Partial)]
         [JsonInclude]
-        public bool Partial { get; private set; }
+        public bool Partial { get; internal set; }
     }
 }
 

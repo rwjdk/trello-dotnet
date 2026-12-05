@@ -41,6 +41,11 @@
         public SendCredentialsMode SendCredentialsMode { get; set; }
 
         /// <summary>
+        /// When true, GET requests for Cards and Boards that do not specify explicit fields only request the fields mapped by TrelloDotNet models, reducing response payload size.
+        /// </summary>
+        public bool OnlyRequestMappedFields { get; set; }
+
+        /// <summary>
         /// Constructor
         /// </summary>
         public TrelloClientOptions()
@@ -51,7 +56,8 @@
             MaxRetryCountForTokenLimitExceeded = 3;
             DelayInSecondsToWaitInTokenLimitExceededRetry = 1;
             Secret = null;
-            SendCredentialsMode = TrelloDotNet.SendCredentialsMode.QueryString;
+            SendCredentialsMode = TrelloDotNet.SendCredentialsMode.Header;
+            OnlyRequestMappedFields = true;
         }
     }
 }

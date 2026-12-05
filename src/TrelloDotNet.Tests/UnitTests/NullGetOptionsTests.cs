@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using TrelloDotNet.Model;
 using TrelloDotNet.Model.Options.GetActionsOptions;
 using TrelloDotNet.Model.Options.GetBoardOptions;
 using TrelloDotNet.Model.Options.GetCardOptions;
@@ -13,11 +14,14 @@ namespace TrelloDotNet.Tests.UnitTests;
 public class NullGetOptionsTests
 {
     [Fact]
-    public async Task GetMethodsAllowNullOptionsWithoutAddingQueryParameters()
+    public async Task GetMethodsAllowNullOptionsWithoutAddingQueryParametersWhenOnlyRequestMappedFieldsIsFalse()
     {
         RecordingHandler handler = new RecordingHandler();
         using HttpClient httpClient = new HttpClient(handler);
-        TrelloClient client = new TrelloClient("key", "token", httpClient: httpClient);
+        TrelloClient client = new TrelloClient("key", "token", new TrelloClientOptions
+        {
+            OnlyRequestMappedFields = false
+        }, httpClient: httpClient);
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
         await client.GetBoardAsync("boardId", (GetBoardOptions)null!, cancellationToken);
@@ -50,7 +54,7 @@ public class NullGetOptionsTests
         await client.GetActionsForOrganizationsAsync("orgId", (GetActionsOptions)null!, cancellationToken);
 
         Assert.NotEmpty(handler.RequestedUris);
-        Assert.All(handler.RequestedUris, uri => Assert.Equal("?key=key&token=token", uri.Query));
+        Assert.All(handler.RequestedUris, uri => Assert.Equal(string.Empty, uri.Query));
     }
 
     private sealed class RecordingHandler : HttpMessageHandler
