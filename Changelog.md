@@ -8,6 +8,7 @@
 - Breaking: Removed all previously obsolete members: `UpdateBoardAsync(Board)`, `UpdateListAsync(List)`, the obsolete `Card` constructors, and the obsolete Inbox methods (`GetTokenMemberInboxAsync`, `AddCardToInboxAsync`, `GetCardsInInboxAsync`) along with their dedicated model and option types.
 
 #### General
+- Measured performance gains on a 4,237-card, 3,140-checklist board using default options: up to 87 to 88 percent smaller wire payloads (11.69 MB down to 1.55 MB for cards, 2.93 MB down to 359 KB for checklists), 26 to 56 percent faster end-to-end reads (`GetCardsOnBoardAsync` 3,656 ms down to 2,610 ms, `GetBoardsCurrentTokenCanAccessAsync` 647 ms down to 286 ms), and 53 to 65 percent fewer local deserialization allocations.
 - Removed all external NuGet package dependencies from `TrelloDotNet` (`System.Text.Json` and SourceLink are provided by the `.NET 10` SDK).
 - Replaced per-instance `HttpClient` creation with a shared static `HttpClient` using `SocketsHttpHandler` with `AutomaticDecompression = DecompressionMethods.All` (Brotli, GZip, Deflate) and `PooledConnectionLifetime` of 10 minutes.
 - Switched typed API responses to stream UTF-8 directly into `JsonSerializer.DeserializeAsync<T>` with `HttpCompletionOption.ResponseHeadersRead` and proper `HttpResponseMessage` disposal.
