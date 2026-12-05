@@ -2,25 +2,17 @@
 
 # Unreleased
 #### Special
-- Breaking: Targeted `.NET 10` (`net10.0`) only and dropped `.NET Standard 2.0` support.
-- Breaking: Changed the default `TrelloClientOptions.SendCredentialsMode` from `QueryString` to `Header`.
-- Breaking: Added `TrelloClientOptions.OnlyRequestMappedFields` (default `true`) so Card and Board GET requests without explicit fields only request fields mapped by TrelloDotNet models.
-- Breaking: Removed all previously obsolete members: `UpdateBoardAsync(Board)`, `UpdateListAsync(List)`, the obsolete `Card` constructors, and the obsolete Inbox methods (`GetTokenMemberInboxAsync`, `AddCardToInboxAsync`, `GetCardsInInboxAsync`) along with their dedicated model and option types.
+- Breaking: Now targets `.NET 10` (`net10.0`) only and drops `.NET Standard 2.0` support.
+- Breaking: Default `TrelloClientOptions.SendCredentialsMode` is now `Header` instead of `QueryString`.
+- Breaking: Added `TrelloClientOptions.OnlyRequestMappedFields` (default `true`) so Card and Board GET requests only fetch fields mapped by TrelloDotNet unless explicit fields are specified.
+- Breaking: Removed all previously obsolete members (`UpdateBoardAsync(Board)`, `UpdateListAsync(List)`, obsolete `Card` constructors, and the obsolete Inbox methods and option classes).
 
 #### General
-- Measured performance gains on a 4,237-card, 3,140-checklist board using default options: up to 87 to 88 percent smaller wire payloads (11.69 MB down to 1.55 MB for cards, 2.93 MB down to 359 KB for checklists), 26 to 56 percent faster end-to-end reads (`GetCardsOnBoardAsync` 3,656 ms down to 2,610 ms, `GetBoardsCurrentTokenCanAccessAsync` 647 ms down to 286 ms), and 53 to 65 percent fewer local deserialization allocations.
-- Removed all external NuGet package dependencies from `TrelloDotNet` (`System.Text.Json` and SourceLink are provided by the `.NET 10` SDK).
-- Replaced per-instance `HttpClient` creation with a shared static `HttpClient` using `SocketsHttpHandler` with `AutomaticDecompression = DecompressionMethods.All` (Brotli, GZip, Deflate) and `PooledConnectionLifetime` of 10 minutes.
-- Switched typed API responses to stream UTF-8 directly into `JsonSerializer.DeserializeAsync<T>` with `HttpCompletionOption.ResponseHeadersRead` and proper `HttpResponseMessage` disposal.
-- Replaced per-call reflection with cached lookups in `EnumViaJsonPropertyConverter<T>` (zero-allocation UTF-8 matching with `FrozenDictionary`), `EnumHelper`, and `QueryParametersBuilder` (compiled property getters), and used span parsing in `IdToCreatedHelper`.
-- Added a lock-free fast path in `RefreshingTrelloOAuth2TokenProvider` when a valid persisted OAuth 2.0 access token is cached.
+- Major performance and efficiency improvements: up to ~85% smaller HTTP payloads, ~25-55% faster large-board and multi-board reads, and ~50-65% lower memory usage during deserialization.
+- Removed all external NuGet dependencies from `TrelloDotNet`.
 
 #### TrelloClient
-- Changed `GetBoardsCurrentTokenCanAccessAsync` to call `members/me/boards` directly in a single request instead of two sequential requests.
-- Parallelized `IncludeList` and `IncludeBoard` lookups in `GetCardsOnBoardAsync`, `GetCardsInListAsync`, and `GetCardsForMemberAsync`, batched multi-board list fetches, forwarded `BoardFields`, and replaced linear joins with dictionary lookups.
-- Requested minimal fields and parallelized independent reads in `MoveAllCardsInListAsync` and `MoveCardToBoardAsync`.
-- Added bounded concurrency (up to 4 chunks) for multi-chunk `/batch` requests.
-- Sorted cards in place in `OrderCards` and compared IDs directly for creation-date ordering.
+- Reduced unnecessary API round trips and improved concurrency for multi-board, batch, and card-move operations.
 
 ---
 
