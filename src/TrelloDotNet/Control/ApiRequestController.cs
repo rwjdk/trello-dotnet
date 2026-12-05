@@ -227,7 +227,9 @@ namespace TrelloDotNet.Control
                     return fullUrl;
                 case ApiCallExceptionOption.IncludeUrlButMaskCredentials:
                     // ReSharper disable StringLiteralTypo
-                    return fullUrl.Replace(_queryStringCredentials, "key=XXXXX&token=XXXXXXXXXX");
+                    return string.IsNullOrEmpty(_queryStringCredentials)
+                        ? fullUrl
+                        : fullUrl.Replace(_queryStringCredentials, "key=XXXXX&token=XXXXXXXXXX");
                 case ApiCallExceptionOption.DoNotIncludeTheUrl:
                     return "XXXXX";
                 default:
