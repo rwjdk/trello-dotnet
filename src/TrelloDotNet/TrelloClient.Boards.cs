@@ -58,18 +58,6 @@ namespace TrelloDotNet
         }
 
         /// <summary>
-        /// Updates the properties of an existing board with the specified changes.
-        /// </summary>
-        /// <param name="boardWithChanges">A Board object containing the updated properties (must include the board's ID)</param>
-        /// <param name="cancellationToken">Cancellation Token</param>
-        /// <returns>The updated Board object</returns>
-        [Obsolete("Use UpdateBoard overload that does delta updates (List<BoardUpdate> valuesToUpdate). This Method will be removed in TrelloDotNet 3.0")]
-        public async Task<Board> UpdateBoardAsync(Board boardWithChanges, CancellationToken cancellationToken = default)
-        {
-            return await _apiRequestController.Put<Board>($"{UrlPaths.Boards}/{boardWithChanges.Id}", cancellationToken, _queryParametersBuilder.GetViaQueryParameterAttributes(boardWithChanges));
-        }
-
-        /// <summary>
         /// Updates one or more specific fields on a Board, such as name, description, etc.
         /// </summary>
         /// <param name="boardId">The ID of the board to update.</param>

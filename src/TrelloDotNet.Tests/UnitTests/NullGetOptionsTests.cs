@@ -54,7 +54,7 @@ public class NullGetOptionsTests
         await client.GetActionsForOrganizationsAsync("orgId", (GetActionsOptions)null!, cancellationToken);
 
         Assert.NotEmpty(handler.RequestedUris);
-        Assert.All(handler.RequestedUris, uri => Assert.Equal("?key=key&token=token", uri.Query));
+        Assert.All(handler.RequestedUris, uri => Assert.Equal(string.Empty, uri.Query));
     }
 
     private sealed class RecordingHandler : HttpMessageHandler

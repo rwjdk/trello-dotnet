@@ -59,20 +59,6 @@ namespace TrelloDotNet
         }
 
         /// <summary>
-        /// Updates the properties of an existing list.
-        /// </summary>
-        /// <param name="listWithChanges">The list object containing the updated properties</param>
-        /// <param name="cancellationToken">Cancellation Token</param>
-        /// <returns>The updated list</returns>
-        [Obsolete("Use UpdateList overload that does delta updates (List<ListUpdate> valuesToUpdate). This Method will be removed in TrelloDotNet 3.0")]
-        public async Task<List> UpdateListAsync(List listWithChanges, CancellationToken cancellationToken = default)
-        {
-            QueryParameter[] parameters = _queryParametersBuilder.GetViaQueryParameterAttributes(listWithChanges);
-            _queryParametersBuilder.AdjustForNamedPosition(parameters, listWithChanges.NamedPosition);
-            return await _apiRequestController.Put<List>($"{UrlPaths.Lists}/{listWithChanges.Id}", cancellationToken, parameters);
-        }
-
-        /// <summary>
         /// Updates one or more specific fields on a List, such as name, position, etc.
         /// </summary>
         /// <param name="listId">The ID of the board to update.</param>

@@ -34,7 +34,8 @@ public class EmojiTests
 
         HttpRequestMessage request = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Get, request.Method);
-        Assert.EndsWith("/1/emoji?key=key&token=token", request.RequestUri!.AbsoluteUri);
+        Assert.EndsWith("/1/emoji", request.RequestUri!.AbsoluteUri);
+        Assert.Equal("OAuth", request.Headers.Authorization?.Scheme);
         Model.Emoji emoji = Assert.Single(response);
         Assert.Equal("1F600", emoji.UnifiedId);
         Assert.Equal("😀", emoji.Native);

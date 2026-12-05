@@ -10,12 +10,10 @@ using TrelloDotNet.Model;
 using TrelloDotNet.Model.Options;
 using TrelloDotNet.Model.Options.AddCardFromTemplateOptions;
 using TrelloDotNet.Model.Options.AddCardOptions;
-using TrelloDotNet.Model.Options.AddCardToInboxOptions;
 using TrelloDotNet.Model.Options.CopyCardOptions;
 using TrelloDotNet.Model.Options.DueRecurrenceOptions;
 using TrelloDotNet.Model.Options.GetBoardOptions;
 using TrelloDotNet.Model.Options.GetCardOptions;
-using TrelloDotNet.Model.Options.GetInboxCardOptions;
 using TrelloDotNet.Model.Options.GetListOptions;
 using TrelloDotNet.Model.Options.GetMemberOptions;
 using TrelloDotNet.Model.Options.MirrorCardOptions;
@@ -176,97 +174,6 @@ namespace TrelloDotNet
             }
 
             return needGet ? await GetCardAsync(addedCard.Id, getCardOptions, cancellationToken) : addedCard;
-        }
-
-        /// <summary>
-        /// Creates a new card in the inbox list of the member who owns the Trello token, using the provided options.
-        /// </summary>
-        /// <param name="options">Options for the new inbox card, such as name, description, dates, checklists, attachments, and cover. <see cref="AddCardToInboxOptions"/></param>
-        /// <param name="cancellationToken">CancellationToken</param>
-        /// <returns>The created <see cref="Card"/> object in the inbox list.</returns>
-        [Obsolete("In June 2026 Trello Stopped working with the Inbox over API. It is unknown if this is a bug or intentional choice, but added this warning for people to be aware")]
-        public async Task<Card> AddCardToInboxAsync(AddCardToInboxOptions options, CancellationToken cancellationToken = default)
-        {
-            if (options == null)
-            {
-                throw new ArgumentNullException(nameof(options), $"{nameof(AddCardToInboxOptions)} cannot be null");
-            }
-
-            TokenMemberInbox inbox = await GetTokenMemberInboxAsync(cancellationToken);
-            if (inbox == null)
-            {
-                throw new TrelloApiException("Could not find your inbox", string.Empty);
-            }
-
-            Card input = new Card
-            {
-                ListId = inbox.ListId,
-                Name = options.Name,
-                Description = options.Description,
-                LabelIds = new List<string>(),
-                MemberIds = new List<string>(),
-            };
-
-            if (options.Start.HasValue)
-            {
-                input.Start = options.Start.Value;
-            }
-
-            if (options.Due.HasValue)
-            {
-                input.Due = options.Due.Value;
-            }
-
-            input.DueComplete = options.DueComplete;
-
-            if (options.Position.HasValue)
-            {
-                input.Position = options.Position.Value;
-            }
-            else
-            {
-                input.NamedPosition = options.NamedPosition;
-            }
-
-            if (options.LabelIds != null)
-            {
-                input.LabelIds = options.LabelIds.Distinct().ToList();
-            }
-
-            QueryParameter[] parameters = _queryParametersBuilder.GetViaQueryParameterAttributes(input);
-            Card addedCard = await _apiRequestController.Post<Card>($"{UrlPaths.Cards}", cancellationToken, parameters);
-
-            if (options.Checklists != null)
-            {
-                foreach (Checklist checklist in options.Checklists)
-                {
-                    checklist.NamedPosition = NamedPosition.Bottom;
-                    await AddChecklistAsync(addedCard.Id, checklist, cancellationToken: cancellationToken);
-                }
-            }
-
-            if (options.AttachmentFileUploads != null)
-            {
-                foreach (AttachmentFileUpload fileUpload in options.AttachmentFileUploads)
-                {
-                    await AddAttachmentToCardAsync(addedCard.Id, fileUpload, cancellationToken: cancellationToken);
-                }
-            }
-
-            if (options.AttachmentUrlLinks != null)
-            {
-                foreach (AttachmentUrlLink urlLink in options.AttachmentUrlLinks)
-                {
-                    await AddAttachmentToCardAsync(addedCard.Id, urlLink, cancellationToken: cancellationToken);
-                }
-            }
-
-            if (options.Cover != null)
-            {
-                await AddCoverToCardAsync(addedCard.Id, options.Cover, cancellationToken);
-            }
-
-            return addedCard;
         }
 
         /// <summary>
@@ -866,49 +773,6 @@ namespace TrelloDotNet
             {
                 options.CardFields = originalCardFields;
             }
-        }
-
-        /// <summary>
-        /// Retrieves all cards in the inbox of the current member.
-        /// </summary>
-        /// <param name="cancellationToken">CancellationToken</param>
-        /// <returns>A list of <see cref="Card"/> objects in the inbox.</returns>
-        [Obsolete("In June 2026 Trello Stopped working with the Inbox over API. It is unknown if this is a bug or intentional choice, but added this warning for people to be aware")]
-        public async Task<List<Card>> GetCardsInInboxAsync(CancellationToken cancellationToken = default)
-        {
-            TokenMemberInbox inbox = await GetTokenMemberInboxAsync(cancellationToken);
-            if (inbox == null)
-            {
-                throw new TrelloApiException("Could not find your inbox", string.Empty);
-            }
-
-            return await GetCardsOnBoardAsync(inbox.BoardId, cancellationToken);
-        }
-
-        /// <summary>
-        /// Retrieves all cards in the inbox of the current member, with options to include specific fields and nested data.
-        /// </summary>
-        /// <param name="options">Options specifying which fields and nested data to include. <see cref="GetInboxCardOptions"/></param>
-        /// <param name="cancellationToken">CancellationToken</param>
-        /// <returns>A list of <see cref="Card"/> objects in the inbox.</returns>
-        [Obsolete("In June 2026 Trello Stopped working with the Inbox over API. It is unknown if this is a bug or intentional choice, but added this warning for people to be aware")]
-        public async Task<List<Card>> GetCardsInInboxAsync(GetInboxCardOptions options, CancellationToken cancellationToken = default)
-        {
-            if (options == null)
-            {
-                throw new ArgumentNullException(nameof(options), $"{nameof(GetInboxCardOptions)} cannot be null");
-            }
-
-            TokenMemberInbox inbox = await GetTokenMemberInboxAsync(cancellationToken);
-            if (inbox == null)
-            {
-                throw new TrelloApiException("Could not find your inbox", string.Empty);
-            }
-
-            GetCardOptions getCardOptions = options.ToCardOptions();
-            List<Card> cards = await GetCardsOnBoardAsync(inbox.BoardId, getCardOptions, cancellationToken);
-            cards = FilterCards(cards, getCardOptions.FilterConditions);
-            return OrderCards(cards, getCardOptions.OrderBy);
         }
 
         /// <summary>

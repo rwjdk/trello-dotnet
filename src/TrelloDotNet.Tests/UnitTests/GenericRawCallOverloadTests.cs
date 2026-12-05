@@ -17,7 +17,7 @@ public class GenericRawCallOverloadTests
 
         Assert.Equal("Posted", response.Name);
         Assert.Equal(HttpMethod.Post, handler.Requests.Single().Method);
-        Assert.EndsWith("/1/cards?key=key&token=token&name=Card", handler.Requests.Single().RequestUri!.AbsoluteUri);
+        Assert.EndsWith("/1/cards?name=Card", handler.Requests.Single().RequestUri!.AbsoluteUri);
     }
 
     [Fact]
@@ -30,7 +30,7 @@ public class GenericRawCallOverloadTests
 
         Assert.Equal("""{"ok":true}""", response);
         Assert.Equal(HttpMethod.Post, handler.Requests.Single().Method);
-        Assert.EndsWith("/1/cards?key=key&token=token&name=Card", handler.Requests.Single().RequestUri!.AbsoluteUri);
+        Assert.EndsWith("/1/cards?name=Card", handler.Requests.Single().RequestUri!.AbsoluteUri);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class GenericRawCallOverloadTests
 
         Assert.Equal("Updated", response.Name);
         Assert.Equal(HttpMethod.Put, handler.Requests.Single().Method);
-        Assert.EndsWith("/1/cards/card1?key=key&token=token&name=Card", handler.Requests.Single().RequestUri!.AbsoluteUri);
+        Assert.EndsWith("/1/cards/card1?name=Card", handler.Requests.Single().RequestUri!.AbsoluteUri);
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public class GenericRawCallOverloadTests
 
         Assert.Equal("""{"ok":true}""", response);
         Assert.Equal(HttpMethod.Put, handler.Requests.Single().Method);
-        Assert.EndsWith("/1/cards/card1?key=key&token=token&name=Card", handler.Requests.Single().RequestUri!.AbsoluteUri);
+        Assert.EndsWith("/1/cards/card1?name=Card", handler.Requests.Single().RequestUri!.AbsoluteUri);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class GenericRawCallOverloadTests
         Assert.Equal("""{"ok":true}""", response);
         Assert.Equal(HttpMethod.Put, handler.Requests.Single().Method);
         Assert.Equal("""{"desc":"New"}""", handler.Bodies.Single());
-        Assert.EndsWith("/1/cards/card1?key=key&token=token&name=Card", handler.Requests.Single().RequestUri!.AbsoluteUri);
+        Assert.EndsWith("/1/cards/card1?name=Card", handler.Requests.Single().RequestUri!.AbsoluteUri);
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class GenericRawCallOverloadTests
 
         Assert.Equal("Fetched", response.Name);
         Assert.Equal(HttpMethod.Get, handler.Requests.Single().Method);
-        Assert.EndsWith("/1/cards/card1?key=key&token=token&fields=name", handler.Requests.Single().RequestUri!.AbsoluteUri);
+        Assert.EndsWith("/1/cards/card1?fields=name", handler.Requests.Single().RequestUri!.AbsoluteUri);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class GenericRawCallOverloadTests
 
         Assert.Equal("""{"ok":true}""", response);
         Assert.Equal(HttpMethod.Get, handler.Requests.Single().Method);
-        Assert.EndsWith("/1/cards/card1?key=key&token=token&fields=name", handler.Requests.Single().RequestUri!.AbsoluteUri);
+        Assert.EndsWith("/1/cards/card1?fields=name", handler.Requests.Single().RequestUri!.AbsoluteUri);
     }
 
     private static TrelloClient CreateClient(HttpMessageHandler handler)

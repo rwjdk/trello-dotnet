@@ -300,55 +300,6 @@ namespace TrelloDotNet.Model
         public bool IsTemplate { get; set; }
 
         /// <summary>
-        /// Initializes a new instance of the Card class with the most common fields.
-        /// </summary>
-        /// <param name="listId">The ID of the list to add the card to.</param>
-        /// <param name="name">The name or title of the card.</param>
-        /// <param name="description">The description of the card (optional).</param>
-        [Obsolete("Should not be used anymore. Instead use 'AddCardOptions' or Object initializer")]
-        public Card(string listId, string name, string description = null)
-        {
-            Name = name;
-            Description = description;
-            ListId = listId;
-            InitializeLists();
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the Card class with all supported fields for add or update operations.
-        /// </summary>
-        /// <param name="listId">The ID of the list to add the card to.</param>
-        /// <param name="name">The name or title of the card.</param>
-        /// <param name="description">The description of the card.</param>
-        /// <param name="start">The start date for the card (should be in UTC).</param>
-        /// <param name="due">The due date for the card (should be in UTC).</param>
-        /// <param name="dueComplete">Indicates if the card is complete (usually false when creating a new card).</param>
-        /// <param name="labelIds">The list of label IDs to assign to the card.</param>
-        /// <param name="memberIds">The list of member IDs to assign to the card.</param>
-        [Obsolete("Should not be used anymore. Instead use 'AddCardOptions' or Object initializer")]
-        public Card(string listId, string name, string description, DateTimeOffset? start, DateTimeOffset? due, bool dueComplete = false, List<string> labelIds = null, List<string> memberIds = null)
-        {
-            Name = name;
-            Description = description;
-            ListId = listId;
-            Start = start;
-            Due = due;
-            DueComplete = dueComplete;
-            LabelIds = labelIds;
-            MemberIds = memberIds;
-            InitializeLists();
-            if (memberIds != null)
-            {
-                MemberIds = memberIds;
-            }
-
-            if (labelIds != null)
-            {
-                LabelIds = labelIds;
-            }
-        }
-
-        /// <summary>
         /// Initializes a new instance of the Card class for serialization purposes.
         /// </summary>
         public Card()
@@ -394,12 +345,6 @@ namespace TrelloDotNet.Model
         public bool HasLabel(Label label)
         {
             return LabelIds.Any(x => x == label.Id);
-        }
-
-        private void InitializeLists()
-        {
-            LabelIds = new List<string>();
-            MemberIds = new List<string>();
         }
     }
 }

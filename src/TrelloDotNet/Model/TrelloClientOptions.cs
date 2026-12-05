@@ -56,7 +56,7 @@
             MaxRetryCountForTokenLimitExceeded = 3;
             DelayInSecondsToWaitInTokenLimitExceededRetry = 1;
             Secret = null;
-            SendCredentialsMode = TrelloDotNet.SendCredentialsMode.QueryString;
+            SendCredentialsMode = TrelloDotNet.SendCredentialsMode.Header;
             OnlyRequestMappedFields = true;
         }
     }

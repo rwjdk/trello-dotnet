@@ -168,25 +168,6 @@ namespace TrelloDotNet
             return await _apiRequestController.Get<TokenInformation>($"{UrlPaths.Tokens}/{_apiRequestController.Token}", cancellationToken);
         }
 
-        /// <summary>
-        /// Retrieves the inbox information (IDs) for the owner of the token used by this TrelloClient.
-        /// </summary>
-        /// <param name="cancellationToken">Cancellation Token</param>
-        /// <returns>The inbox information for the token owner</returns>
-        [Obsolete("In June 2026 Trello Stopped working with the Inbox over API. It is unknown if this is a bug or intentional choice, but added this warning for people to be aware")]
-        public async Task<TokenMemberInbox> GetTokenMemberInboxAsync(CancellationToken cancellationToken = default)
-        {
-            TokenMemberInformationInbox inbox = (await _apiRequestController.Get<TokenMemberInformationInbox>($"{UrlPaths.Members}/me?fields=inbox", cancellationToken));
-            if (inbox.Inbox != null)
-            {
-                List<Label> labels = await GetLabelsOfBoardAsync(inbox.Inbox.BoardId, cancellationToken);
-                inbox.Inbox.Labels = labels;
-                return inbox.Inbox;
-            }
-
-            return null;
-        }
-
         private static List<Card> OrderCards(List<Card> cards, CardsOrderBy? orderBy)
         {
             if (cards == null || cards.Count <= 1 || !orderBy.HasValue)
