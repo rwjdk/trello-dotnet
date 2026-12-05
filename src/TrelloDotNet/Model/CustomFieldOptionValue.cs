@@ -12,7 +12,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.Text)]
         [JsonInclude]
-        public string Text { get; private set; }
+        public string Text { get; internal set; }
     }
 }
 

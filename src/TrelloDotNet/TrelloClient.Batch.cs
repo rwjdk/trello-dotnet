@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
 using TrelloDotNet.Control;
@@ -135,10 +136,11 @@ namespace TrelloDotNet
         /// <exception cref="TrelloApiException">Thrown if any of the batch requests fail</exception>
         private async Task<List<T>> ExecuteBatchedRequestAsync<T>(List<string> urls, CancellationToken cancellationToken = default)
         {
+            JsonTypeInfo<T> typeInfo = (JsonTypeInfo<T>)TrelloJsonSerializerContext.Default.GetTypeInfo(typeof(T));
             BatchResultSummary batchResult = await GetBatchedRequestDataAsync(urls, cancellationToken);
             if (batchResult.ErrorCount == 0)
             {
-                return batchResult.Results.Select(x => x.StatusCode == 200 ? x.GetData<T>() : default).ToList();
+                return batchResult.Results.Select(x => x.StatusCode == 200 ? x.GetData(typeInfo) : default).ToList();
             }
 
             //Error scenario
@@ -162,7 +164,7 @@ namespace TrelloDotNet
                 throw new TrelloApiException($"{batchResult.ErrorCount} of {batchResult.Results.Count} batched results failed: {string.Join(" | ", errors)}", string.Empty, HttpStatusCode.Ambiguous);
             }
 
-            return batchResult.Results.Select(x => x.StatusCode == 200 ? x.GetData<T>() : default).ToList();
+            return batchResult.Results.Select(x => x.StatusCode == 200 ? x.GetData(typeInfo) : default).ToList();
         }
 
         /// <summary>
@@ -247,7 +249,7 @@ namespace TrelloDotNet
             string json = await _apiRequestController.Get("batch", cancellationToken, 0, new QueryParameter(Constants.TrelloIds.QueryParameterNames.Urls, preparedUrls.ToString())).ConfigureAwait(false);
             try
             {
-                List<BatchResultForUrl> results = JsonSerializer.Deserialize<List<BatchResultForUrl>>(json);
+                List<BatchResultForUrl> results = JsonSerializer.Deserialize(json, TrelloJsonSerializerContext.Default.ListBatchResultForUrl);
                 for (int i = 0; i < results.Count; i++)
                 {
                     results[i].Url = urls[offset + i];
@@ -281,7 +283,7 @@ namespace TrelloDotNet
                 string json = await _apiRequestController.Get("batch", cancellationToken, 0, new QueryParameter(Constants.TrelloIds.QueryParameterNames.Urls, string.Join(",", preparedUrls)));
                 try
                 {
-                    List<BatchResultForUrl> results = JsonSerializer.Deserialize<List<BatchResultForUrl>>(json);
+                    List<BatchResultForUrl> results = JsonSerializer.Deserialize(json, TrelloJsonSerializerContext.Default.ListBatchResultForUrl);
 
                     //Attach URL to each result
                     for (int i = 0; i < results.Count; i++)

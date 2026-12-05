@@ -13,7 +13,7 @@ namespace TrelloDotNet.Model.Webhook
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
 
         /// <summary>
@@ -21,14 +21,14 @@ namespace TrelloDotNet.Model.Webhook
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.ConsecutiveFailures)]
         [JsonInclude]
-        public int ConsecutiveFailures { get; private set; }
+        public int ConsecutiveFailures { get; internal set; }
 
         /// <summary>
         /// Date (UTC) since first consecutive Failure (Will auto-disable more than 30 days old)
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.FirstConsecutiveFailDate)]
         [JsonInclude]
-        public DateTimeOffset? FirstConsecutiveFailDate { get; private set; }
+        public DateTimeOffset? FirstConsecutiveFailDate { get; internal set; }
 
         /// <summary>
         /// Description of the Webhook

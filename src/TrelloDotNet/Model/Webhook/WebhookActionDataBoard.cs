@@ -15,21 +15,21 @@ namespace TrelloDotNet.Model.Webhook
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// Name of the board
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Name)]
         [JsonInclude]
-        public string Name { get; private set; }
+        public string Name { get; internal set; }
 
         /// <summary>
         /// Short Version of Id for the Board
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.ShortLink)]
         [JsonInclude]
-        public string ShortLink { get; private set; }
+        public string ShortLink { get; internal set; }
 
         /// <summary>
         /// Get the Full Board Object

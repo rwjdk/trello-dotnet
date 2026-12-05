@@ -12,7 +12,7 @@ namespace TrelloDotNet.Model.Webhook
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.TranslationKey)]
         [JsonInclude]
-        public string TranslationKey { get; private set; }
+        public string TranslationKey { get; internal set; }
 
         internal static WebhookActionDisplay CreateDummy(WebhookAction.WebhookActionDummyCreationScenario scenario)
         {

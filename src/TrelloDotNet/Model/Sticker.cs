@@ -15,7 +15,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// The top position of the sticker, from -60 to 100
@@ -43,7 +43,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.ImageUrl)]
         [JsonInclude]
-        public string ImageUrl { get; private set; }
+        public string ImageUrl { get; internal set; }
 
         /// <summary>
         /// The left position of the sticker, from -60 to 100

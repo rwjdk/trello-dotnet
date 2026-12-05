@@ -184,19 +184,19 @@ namespace TrelloDotNet
             HttpClient httpClient,
             CancellationToken cancellationToken)
         {
-            string json = JsonSerializer.Serialize(payload);
+            string json = JsonSerializer.Serialize(payload, TrelloJsonSerializerContext.Default.DictionaryStringString);
             using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, TokenEndpoint))
             {
                 request.Content = new StringContent(json, Encoding.UTF8, "application/json");
-                using (HttpResponseMessage response = await (httpClient ?? StaticHttpClient).SendAsync(request, cancellationToken))
+                using (HttpResponseMessage response = await (httpClient ?? StaticHttpClient).SendAsync(request, cancellationToken).ConfigureAwait(false))
                 {
-                    string responseContent = await response.Content.ReadAsStringAsync();
+                    string responseContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
                     if (!response.IsSuccessStatusCode)
                     {
                         throw new TrelloApiException($"{responseContent} [{(int)response.StatusCode}: {response.StatusCode}]", TokenEndpoint, response.StatusCode);
                     }
 
-                    TrelloOAuth2TokenResponse token = JsonSerializer.Deserialize<TrelloOAuth2TokenResponse>(responseContent);
+                    TrelloOAuth2TokenResponse token = JsonSerializer.Deserialize(responseContent, TrelloJsonSerializerContext.Default.TrelloOAuth2TokenResponse);
                     if (token == null)
                     {
                         throw new TrelloApiException("The OAuth 2.0 token endpoint returned an empty response.", TokenEndpoint, response.StatusCode);

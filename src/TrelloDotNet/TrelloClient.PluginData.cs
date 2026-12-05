@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -43,6 +44,8 @@ namespace TrelloDotNet
         /// <param name="cancellationToken">Cancellation Token</param>
         /// <typeparam name="T">The type to deserialize the plugin data value to</typeparam>
         /// <returns>The deserialized plugin data object, or default if not found</returns>
+        [RequiresUnreferencedCode("Deserializing arbitrary custom types may require types that cannot be statically analyzed.")]
+        [RequiresDynamicCode("Deserializing arbitrary custom types may require dynamic code generation.")]
         public async Task<T> GetPluginDataOnCardAsync<T>(string cardId, string pluginId, CancellationToken cancellationToken = default)
         {
             PluginData pluginData = await GetPluginDataOnCardAsync(cardId, pluginId, cancellationToken);
@@ -86,6 +89,8 @@ namespace TrelloDotNet
         /// <param name="cancellationToken">Cancellation Token</param>
         /// <typeparam name="T">The type to deserialize the plugin data value to</typeparam>
         /// <returns>The deserialized plugin data object, or default if not found</returns>
+        [RequiresUnreferencedCode("Deserializing arbitrary custom types may require types that cannot be statically analyzed.")]
+        [RequiresDynamicCode("Deserializing arbitrary custom types may require dynamic code generation.")]
         public async Task<T> GetPluginDataOfBoardAsync<T>(string boardId, string pluginId, CancellationToken cancellationToken = default)
         {
             PluginData pluginData = await GetPluginDataOfBoardAsync(boardId, pluginId, cancellationToken);

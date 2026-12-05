@@ -19,7 +19,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.LabelFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// Name of the Label
@@ -39,7 +39,7 @@ namespace TrelloDotNet.Model
         /// Color as Enum
         /// </summary>
         [JsonIgnore]
-        public LabelColor ColorAsEnum => Enum.GetValues(typeof(LabelColor)).Cast<LabelColor>().FirstOrDefault(x => x.GetJsonPropertyName() == Color);
+        public LabelColor ColorAsEnum => Enum.GetValues<LabelColor>().FirstOrDefault(x => x.GetJsonPropertyName() == Color);
 
         /// <summary>
         /// Color as Info
@@ -53,7 +53,7 @@ namespace TrelloDotNet.Model
         [JsonPropertyName(Constants.TrelloIds.BoardFields.IdBoard)]
         [JsonInclude]
         [QueryParameter]
-        public string BoardId { get; private set; }
+        public string BoardId { get; internal set; }
 
         /// <summary>
         /// When the Label was created [stored in UTC]

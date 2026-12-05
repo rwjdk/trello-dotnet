@@ -12,21 +12,21 @@ namespace TrelloDotNet.Model.Webhook
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// Label Name
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Name)]
         [JsonInclude]
-        public string Name { get; private set; }
+        public string Name { get; internal set; }
 
         /// <summary>
         /// Color of Label
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ColorFields.Color)]
         [JsonInclude]
-        public string Color { get; private set; }
+        public string Color { get; internal set; }
 
         internal static WebhookActionDataLabel CreateDummy()
         {

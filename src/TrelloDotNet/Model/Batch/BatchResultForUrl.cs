@@ -17,21 +17,21 @@ namespace TrelloDotNet.Model.Batch
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.Name)]
         [JsonInclude]
-        public string Name { get; private set; }
+        public string Name { get; internal set; }
 
         /// <summary>
         /// Message explaining Error if request was a failure
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.Message)]
         [JsonInclude]
-        public string Message { get; private set; }
+        public string Message { get; internal set; }
 
         /// <summary>
         /// The StatusCode of the URL request (200 = Success, else Failure with more info in the Name and Message properties)
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.StatusCode)]
         [JsonInclude]
-        public int StatusCode { get; private set; } = 200;
+        public int StatusCode { get; internal set; } = 200;
     }
 }
 

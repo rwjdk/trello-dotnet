@@ -12,7 +12,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.CardFront)]
         [JsonInclude]
-        public bool ShowFieldOnFrontOfCard { get; private set; }
+        public bool ShowFieldOnFrontOfCard { get; internal set; }
     }
 }
 

@@ -15,14 +15,14 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// Id of the Member this Membership-entry represent
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.IdMember)]
         [JsonInclude]
-        public string MemberId { get; private set; }
+        public string MemberId { get; internal set; }
 
         /// <summary>
         /// The Type of the Members (admin, normal, observer)
@@ -30,21 +30,21 @@ namespace TrelloDotNet.Model
         [JsonPropertyName(Constants.TrelloIds.MemberFields.MemberType)]
         [JsonInclude]
         [JsonConverter(typeof(EnumViaJsonPropertyConverter<MembershipType>))]
-        public MembershipType MemberType { get; private set; }
+        public MembershipType MemberType { get; internal set; }
 
         /// <summary>
         /// If the member is unconfirmed
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.MemberFields.Unconfirmed)]
         [JsonInclude]
-        public bool Unconfirmed { get; private set; }
+        public bool Unconfirmed { get; internal set; }
 
         /// <summary>
         /// If the member is deactivated
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Deactivated)]
         [JsonInclude]
-        public bool Deactivated { get; private set; }
+        public bool Deactivated { get; internal set; }
     }
 }
 

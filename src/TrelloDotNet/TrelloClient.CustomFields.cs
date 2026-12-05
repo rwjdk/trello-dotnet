@@ -291,7 +291,7 @@ namespace TrelloDotNet
                 JsonArray payloadOptions = new JsonArray();
                 foreach (AddCustomFieldOption option in options.Options)
                 {
-                    payloadOptions.Add(new JsonObject
+                    payloadOptions.Add((JsonNode)new JsonObject
                     {
                         ["value"] = new JsonObject
                         {

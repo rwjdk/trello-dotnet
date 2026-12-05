@@ -72,8 +72,15 @@ namespace TrelloDotNet.Model.Options.GetListOptions
                 parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.BoardFields, string.Join(",", BoardFields.Fields)));
             }
 
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Board, IncludeBoard));
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Cards, IncludeCards.GetJsonPropertyName()));
+            if (IncludeBoard)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Board, true));
+            }
+
+            if (IncludeCards != GetListOptionsIncludeCards.None)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Cards, IncludeCards.GetJsonPropertyName()));
+            }
 
             parameters.AddRange(AdditionalParameters);
 

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -43,10 +44,9 @@ namespace TrelloDotNet.Control
 
         private static readonly ConcurrentDictionary<Type, QueryPropertyDescriptor[]> PropertyCache = new ConcurrentDictionary<Type, QueryPropertyDescriptor[]>();
 
-        internal QueryParameter[] GetViaQueryParameterAttributes<T>(T instance)
+        internal QueryParameter[] GetViaQueryParameterAttributes<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(T instance)
         {
-            Type type = instance.GetType();
-            QueryPropertyDescriptor[] descriptors = PropertyCache.GetOrAdd(type, BuildDescriptors);
+            QueryPropertyDescriptor[] descriptors = PropertyCache.GetOrAdd(typeof(T), static type => BuildDescriptors(type));
             List<QueryParameter> parameters = new List<QueryParameter>(descriptors.Length);
 
             foreach (QueryPropertyDescriptor descriptor in descriptors)
@@ -89,6 +89,7 @@ namespace TrelloDotNet.Control
             return parameters.ToArray();
         }
 
+        [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "All types passed to QueryParametersBuilder are annotated with DynamicallyAccessedMemberTypes.PublicProperties.")]
         private static QueryPropertyDescriptor[] BuildDescriptors(Type type)
         {
             PropertyInfo[] propertyInfos = type.GetProperties();

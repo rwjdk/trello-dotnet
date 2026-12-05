@@ -6,13 +6,15 @@
 - Breaking: Default `TrelloClientOptions.SendCredentialsMode` is now `Header` instead of `QueryString`.
 - Breaking: Added `TrelloClientOptions.OnlyRequestMappedFields` (default `true`) so Card and Board GET requests only fetch fields mapped by TrelloDotNet unless explicit fields are specified.
 - Breaking: Removed all previously obsolete members (`UpdateBoardAsync(Board)`, `UpdateListAsync(List)`, obsolete `Card` constructors, and the obsolete Inbox methods and option classes).
+- Breaking: Replaced `WebhookDataReceiver.ProcessJsonIntoEvents` (`async void`) with awaitable `ProcessJsonIntoEventsAsync` (`Task`).
 
 #### General
 - Major performance and efficiency improvements: up to ~85% smaller HTTP payloads, ~25-55% faster large-board and multi-board reads, and ~50-65% lower memory usage during deserialization.
+- Added NativeAOT and trimming compatibility (`IsAotCompatible`) with `System.Text.Json` source generation.
 - Removed all external NuGet dependencies from `TrelloDotNet`.
 
 #### TrelloClient
-- Reduced unnecessary API round trips and improved concurrency for multi-board, batch, and card-move operations.
+- Reduced unnecessary API round trips, omitted redundant default query parameters, honored `Retry-After` headers on HTTP 429 responses, and improved concurrency for multi-board, batch, and card-move operations.
 
 ---
 

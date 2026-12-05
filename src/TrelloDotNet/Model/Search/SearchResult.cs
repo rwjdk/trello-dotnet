@@ -13,28 +13,28 @@ namespace TrelloDotNet.Model.Search
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.BoardFields.Boards)]
         [JsonInclude]
-        public List<Board> Boards { get; private set; }
+        public List<Board> Boards { get; internal set; }
 
         /// <summary>
         /// Cards of the search
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.Cards)]
         [JsonInclude]
-        public List<Card> Cards { get; private set; }
+        public List<Card> Cards { get; internal set; }
 
         /// <summary>
         /// Organizations of the search
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.OrganizationFields.Organizations)]
         [JsonInclude]
-        public List<Organization> Organizations { get; private set; }
+        public List<Organization> Organizations { get; internal set; }
 
         /// <summary>
         /// Options used to conduct the search
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.SearchFields.Options)]
         [JsonInclude]
-        public SearchResultOptions Options { get; private set; }
+        public SearchResultOptions Options { get; internal set; }
     }
 }
 

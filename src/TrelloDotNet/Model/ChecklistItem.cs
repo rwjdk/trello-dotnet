@@ -16,7 +16,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ChecklistFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// Name of the Item
@@ -51,7 +51,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ChecklistFields.IdChecklist)]
         [JsonInclude]
-        public string ChecklistId { get; private set; }
+        public string ChecklistId { get; internal set; }
 
         /// <summary>
         /// State of the item (incomplete or complete)

@@ -17,98 +17,98 @@ namespace TrelloDotNet.Model.Webhook
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Id)]
         [JsonInclude]
-        public string Id { get; private set; }
+        public string Id { get; internal set; }
 
         /// <summary>
         /// List Name
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Name)]
         [JsonInclude]
-        public string Name { get; private set; }
+        public string Name { get; internal set; }
 
         /// <summary>
         /// pos
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ListFields.Pos)]
         [JsonInclude]
-        public decimal? Position { get; private set; }
+        public decimal? Position { get; internal set; }
 
         /// <summary>
         /// If the Card is completed
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.DueComplete)]
         [JsonInclude]
-        public bool? DueComplete { get; private set; }
+        public bool? DueComplete { get; internal set; }
 
         /// <summary>
         /// due
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.Due)]
         [JsonInclude]
-        public DateTimeOffset? Due { get; private set; }
+        public DateTimeOffset? Due { get; internal set; }
 
         /// <summary>
         /// start
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.Start)]
         [JsonInclude]
-        public DateTimeOffset? Start { get; private set; }
+        public DateTimeOffset? Start { get; internal set; }
 
         /// <summary>
         /// idLabels
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.IdLabels)]
         [JsonInclude]
-        public List<string> Labels { get; private set; }
+        public List<string> Labels { get; internal set; }
 
         /// <summary>
         /// locationName
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.LocationName)]
         [JsonInclude]
-        public string LocationName { get; private set; }
+        public string LocationName { get; internal set; }
 
         /// <summary>
         /// address
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Address)]
         [JsonInclude]
-        public string Address { get; private set; }
+        public string Address { get; internal set; }
 
         /// <summary>
         /// desc
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Desc)]
         [JsonInclude]
-        public string Description { get; private set; }
+        public string Description { get; internal set; }
 
         /// <summary>
         /// idList
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ListFields.IdList)]
         [JsonInclude]
-        public string ListId { get; private set; }
+        public string ListId { get; internal set; }
 
         /// <summary>
         /// dueReminder
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.DueReminder)]
         [JsonInclude]
-        public int? DueReminder { get; private set; }
+        public int? DueReminder { get; internal set; }
 
         /// <summary>
         /// coordinates
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Coordinates)]
         [JsonInclude]
-        public Coordinates Coordinates { get; private set; }
+        public Coordinates Coordinates { get; internal set; }
 
         /// <summary>
         /// cover
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CardFields.Cover)]
         [JsonInclude]
-        public CardCover Cover { get; private set; }
+        public CardCover Cover { get; internal set; }
 
         /// <summary>
         /// Get the Full Card Object

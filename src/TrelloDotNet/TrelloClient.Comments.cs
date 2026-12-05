@@ -22,7 +22,7 @@ namespace TrelloDotNet
         /// <returns>The resulting comment action</returns>
         public async Task<TrelloAction> AddCommentAsync(string cardId, Comment comment, CancellationToken cancellationToken = default)
         {
-            string payload = JsonSerializer.Serialize(new { text = comment.Text });
+            string payload = JsonSerializer.Serialize(new CommentTextPayload { Text = comment.Text }, TrelloJsonSerializerContext.Default.CommentTextPayload);
             return await _apiRequestController.PostWithJsonPayload<TrelloAction>($"{UrlPaths.Cards}/{cardId}/actions/comments", cancellationToken, payload);
         }
 
@@ -34,7 +34,7 @@ namespace TrelloDotNet
         /// <returns>The updated comment action</returns>
         public async Task<TrelloAction> UpdateCommentActionAsync(TrelloAction commentAction, CancellationToken cancellationToken = default)
         {
-            string payload = JsonSerializer.Serialize(new { text = commentAction.Data.Text });
+            string payload = JsonSerializer.Serialize(new CommentTextPayload { Text = commentAction.Data.Text }, TrelloJsonSerializerContext.Default.CommentTextPayload);
             return await _apiRequestController.PutWithJsonPayload<TrelloAction>($"{UrlPaths.Actions}/{commentAction.Id}", cancellationToken, payload);
         }
 
@@ -110,7 +110,7 @@ namespace TrelloDotNet
         /// <returns>The created comment reaction object</returns>
         public async Task<CommentReaction> AddCommentReactionAsync(string commentActionId, Reaction reaction, CancellationToken cancellationToken = default)
         {
-            string payload = JsonSerializer.Serialize(reaction);
+            string payload = JsonSerializer.Serialize(reaction, TrelloJsonSerializerContext.Default.Reaction);
             return await _apiRequestController.PostWithJsonPayload<CommentReaction>($"{UrlPaths.Actions}/{commentActionId}/reactions", cancellationToken, payload);
         }
 

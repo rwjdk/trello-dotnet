@@ -62,7 +62,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.OrganizationFields.PremiumFeatures)]
         [JsonInclude]
-        public List<string> Features { get; private set; }
+        public List<string> Features { get; internal set; }
 
         /// <summary>
         /// If this board support Custom Fields (Only populated if GetBoardOptions.CardFields include 'premiumFeatures')

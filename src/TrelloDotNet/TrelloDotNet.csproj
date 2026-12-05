@@ -2,6 +2,7 @@
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
+		<IsAotCompatible>true</IsAotCompatible>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 		<Title>Trello for .NET</Title>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
@@ -13,7 +14,7 @@
 		<PackageProjectUrl>https://github.com/rwjdk/trello-dotnet/wiki</PackageProjectUrl>
 		<PackageIcon>trello.png</PackageIcon>
 		<PackageTags>trello api .NET</PackageTags>
-		<Version>2.8.8</Version>
+		<Version>3.0.0-preview.1</Version>
 		<Company>RWJDK</Company>
 		<PublishRepositoryUrl>true</PublishRepositoryUrl>
 		<IncludeSymbols>true</IncludeSymbols>

@@ -16,7 +16,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.Text)]
         [JsonInclude]
-        public string TextAsString { get; private set; }
+        public string TextAsString { get; internal set; }
 
         /// <summary>
         /// Text Value
@@ -29,7 +29,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.CustomFieldFields.Number)]
         [JsonInclude]
-        public string NumberAsString { get; private set; }
+        public string NumberAsString { get; internal set; }
 
         /// <summary>
         /// Number Value
@@ -42,7 +42,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.Date)]
         [JsonInclude]
-        public string DateAsString { get; private set; }
+        public string DateAsString { get; internal set; }
 
         /// <summary>
         /// Date Value
@@ -56,7 +56,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ChecklistFields.Checked)]
         [JsonInclude]
-        public string CheckedAsString { get; private set; }
+        public string CheckedAsString { get; internal set; }
 
         /// <summary>
         /// Checkbox Value

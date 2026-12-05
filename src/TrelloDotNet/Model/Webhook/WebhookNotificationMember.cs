@@ -12,7 +12,7 @@ namespace TrelloDotNet.Model.Webhook
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.SearchFields.Model)]
         [JsonInclude]
-        public Member Member { get; private set; }
+        public Member Member { get; internal set; }
     }
 }
 

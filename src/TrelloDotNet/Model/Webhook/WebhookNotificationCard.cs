@@ -12,7 +12,7 @@ namespace TrelloDotNet.Model.Webhook
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.SearchFields.Model)]
         [JsonInclude]
-        public Card Card { get; private set; }
+        public Card Card { get; internal set; }
     }
 }
 

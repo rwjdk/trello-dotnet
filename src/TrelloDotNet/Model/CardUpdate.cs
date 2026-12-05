@@ -34,7 +34,7 @@ namespace TrelloDotNet.Model
         /// </summary>
         /// <param name="value">New Cover or null to remove</param>
         /// <returns>CardUpdate Object</returns>
-        public static CardUpdate Cover(CardCover value) => new CardUpdate(CardFieldsType.Cover, JsonSerializer.Serialize(value));
+        public static CardUpdate Cover(CardCover value) => new CardUpdate(CardFieldsType.Cover, JsonSerializer.Serialize(value, TrelloJsonSerializerContext.Default.CardCover));
 
         /// <summary>
         /// Create a Due Date Parameter

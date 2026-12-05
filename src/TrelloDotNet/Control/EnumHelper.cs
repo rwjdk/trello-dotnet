@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text.Json.Serialization;
 using TrelloDotNet.Model;
@@ -21,6 +22,7 @@ namespace TrelloDotNet.Control
             return ColorInfoCache.GetOrAdd(enumVal, ResolveColorInfo);
         }
 
+        [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Enum fields are preserved for enum values queried at runtime.")]
         private static string ResolveJsonPropertyName(Enum value)
         {
             Type type = value.GetType();
@@ -34,6 +36,7 @@ namespace TrelloDotNet.Control
             return attributes.Length > 0 ? ((JsonPropertyNameAttribute)attributes[0]).Name : null;
         }
 
+        [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Enum fields are preserved for enum values queried at runtime.")]
         private static LabelColorInfo ResolveColorInfo(Enum value)
         {
             Type type = value.GetType();

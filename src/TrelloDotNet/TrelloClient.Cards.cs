@@ -220,8 +220,7 @@ namespace TrelloDotNet
                 else
                 {
                     List<string> keepStrings = new List<string>();
-                    List<AddCardFromTemplateOptionsToKeep> enumValues = Enum.GetValues(typeof(AddCardFromTemplateOptionsToKeep)).Cast<AddCardFromTemplateOptionsToKeep>().ToList();
-                    foreach (AddCardFromTemplateOptionsToKeep toKeep in enumValues.Where(x => x != AddCardFromTemplateOptionsToKeep.All))
+                    foreach (AddCardFromTemplateOptionsToKeep toKeep in Enum.GetValues<AddCardFromTemplateOptionsToKeep>().Where(x => x != AddCardFromTemplateOptionsToKeep.All))
                     {
                         if (keep.HasFlag(toKeep))
                         {
@@ -331,8 +330,7 @@ namespace TrelloDotNet
                 else
                 {
                     List<string> keepStrings = new List<string>();
-                    List<CopyCardOptionsToKeep> enumValues = Enum.GetValues(typeof(CopyCardOptionsToKeep)).Cast<CopyCardOptionsToKeep>().ToList();
-                    foreach (CopyCardOptionsToKeep toKeep in enumValues.Where(x => x != CopyCardOptionsToKeep.All))
+                    foreach (CopyCardOptionsToKeep toKeep in Enum.GetValues<CopyCardOptionsToKeep>().Where(x => x != CopyCardOptionsToKeep.All))
                     {
                         if (keep.HasFlag(toKeep))
                         {
@@ -441,7 +439,7 @@ namespace TrelloDotNet
             {
                 //Special Cover Card
                 parameters.Remove(coverParameter);
-                CardCover cover = JsonSerializer.Deserialize<CardCover>(coverParameter.GetRawStringValue());
+                CardCover cover = JsonSerializer.Deserialize(coverParameter.GetRawStringValue(), TrelloJsonSerializerContext.Default.CardCover);
                 payload = GeneratePayloadForCoverUpdate(cover, parameters);
             }
 
@@ -1214,7 +1212,7 @@ namespace TrelloDotNet
                     }
                 }
 
-                payload = $"{{\"cover\":{JsonSerializer.Serialize(cardCover)}}}";
+                payload = $"{{\"cover\":{JsonSerializer.Serialize(cardCover, TrelloJsonSerializerContext.Default.CardCover)}}}";
             }
 
             return payload;
@@ -1243,7 +1241,7 @@ namespace TrelloDotNet
 
             parameters.Remove(descriptionParameter);
             string description = descriptionParameter.GetRawStringValue() ?? string.Empty;
-            return $"{{\"{DescriptionQueryParameterName}\":{JsonSerializer.Serialize(description)}}}";
+            return $"{{\"{DescriptionQueryParameterName}\":{JsonSerializer.Serialize(description, TrelloJsonSerializerContext.Default.String)}}}";
         }
 
         private static string MergePayload(string firstPayload, string secondPayload)

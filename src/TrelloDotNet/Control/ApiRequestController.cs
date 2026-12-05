@@ -1,10 +1,12 @@
 ﻿using System;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
 using TrelloDotNet.Model;
@@ -52,7 +54,14 @@ namespace TrelloDotNet.Control
 
         internal Task<T> Get<T>(string suffix, CancellationToken cancellationToken, params QueryParameter[] parameters)
         {
-            return SendAndDeserializeAsync<T>(HttpMethod.Get, BuildUri(suffix, parameters), null, 0, cancellationToken);
+            return SendAndDeserializeAsync(HttpMethod.Get, BuildUri(suffix, parameters), null, GetRequiredTypeInfo<T>(), 0, cancellationToken);
+        }
+
+        [RequiresUnreferencedCode("Deserializing arbitrary custom types may require types that cannot be statically analyzed.")]
+        [RequiresDynamicCode("Deserializing arbitrary custom types may require dynamic code generation.")]
+        internal Task<T> GetCustom<T>(string suffix, CancellationToken cancellationToken, params QueryParameter[] parameters)
+        {
+            return SendAndDeserializeCustomAsync<T>(HttpMethod.Get, BuildUri(suffix, parameters), null, 0, cancellationToken);
         }
 
         internal Task<string> Get(string suffix, CancellationToken cancellationToken, int retryCount, params QueryParameter[] parameters)
@@ -62,12 +71,19 @@ namespace TrelloDotNet.Control
 
         internal Task<T> Post<T>(string suffix, CancellationToken cancellationToken, params QueryParameter[] parameters)
         {
-            return SendAndDeserializeAsync<T>(HttpMethod.Post, BuildUri(suffix, parameters), null, 0, cancellationToken);
+            return SendAndDeserializeAsync(HttpMethod.Post, BuildUri(suffix, parameters), null, GetRequiredTypeInfo<T>(), 0, cancellationToken);
+        }
+
+        [RequiresUnreferencedCode("Deserializing arbitrary custom types may require types that cannot be statically analyzed.")]
+        [RequiresDynamicCode("Deserializing arbitrary custom types may require dynamic code generation.")]
+        internal Task<T> PostCustom<T>(string suffix, CancellationToken cancellationToken, params QueryParameter[] parameters)
+        {
+            return SendAndDeserializeCustomAsync<T>(HttpMethod.Post, BuildUri(suffix, parameters), null, 0, cancellationToken);
         }
 
         internal Task<T> PostWithAttachmentFileUpload<T>(string suffix, AttachmentFileUpload attachmentFile, CancellationToken cancellationToken, params QueryParameter[] parameters)
         {
-            return SendAttachmentAndDeserializeAsync<T>(suffix, attachmentFile, 0, cancellationToken, parameters);
+            return SendAttachmentAndDeserializeAsync(suffix, attachmentFile, GetRequiredTypeInfo<T>(), 0, cancellationToken, parameters);
         }
 
         internal async Task<string> PostWithAttachmentFileUpload(string suffix, AttachmentFileUpload attachmentFile, CancellationToken cancellationToken, int retryCount, params QueryParameter[] parameters)
@@ -86,7 +102,7 @@ namespace TrelloDotNet.Control
 
                         if (response.StatusCode != HttpStatusCode.OK)
                         {
-                            return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, responseContent, retry => PostWithAttachmentFileUpload(suffix, attachmentFile, cancellationToken, retry, parameters), retryCount, cancellationToken).ConfigureAwait(false);
+                            return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, response.Headers.RetryAfter, responseContent, retry => PostWithAttachmentFileUpload(suffix, attachmentFile, cancellationToken, retry, parameters), retryCount, cancellationToken).ConfigureAwait(false);
                         }
 
                         return responseContent; //Content is assumed JSON
@@ -95,7 +111,7 @@ namespace TrelloDotNet.Control
             }
         }
 
-        private async Task<T> SendAttachmentAndDeserializeAsync<T>(string suffix, AttachmentFileUpload attachmentFile, int retryCount, CancellationToken cancellationToken, params QueryParameter[] parameters)
+        private async Task<T> SendAttachmentAndDeserializeAsync<T>(string suffix, AttachmentFileUpload attachmentFile, JsonTypeInfo<T> typeInfo, int retryCount, CancellationToken cancellationToken, params QueryParameter[] parameters)
         {
             Uri uri = BuildUri(suffix, parameters);
             using (MultipartFormDataContent multipartFormContent = new MultipartFormDataContent())
@@ -111,12 +127,12 @@ namespace TrelloDotNet.Control
                         {
                             using (Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
                             {
-                                return await JsonSerializer.DeserializeAsync<T>(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+                                return await JsonSerializer.DeserializeAsync(stream, typeInfo, cancellationToken).ConfigureAwait(false);
                             }
                         }
 
                         string responseContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-                        return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, responseContent, retry => SendAttachmentAndDeserializeAsync<T>(suffix, attachmentFile, retry, cancellationToken, parameters), retryCount, cancellationToken).ConfigureAwait(false);
+                        return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, response.Headers.RetryAfter, responseContent, retry => SendAttachmentAndDeserializeAsync(suffix, attachmentFile, typeInfo, retry, cancellationToken, parameters), retryCount, cancellationToken).ConfigureAwait(false);
                     }
                 }
             }
@@ -129,7 +145,14 @@ namespace TrelloDotNet.Control
 
         internal Task<T> Put<T>(string suffix, CancellationToken cancellationToken, params QueryParameter[] parameters)
         {
-            return SendAndDeserializeAsync<T>(HttpMethod.Put, BuildUri(suffix, parameters), null, 0, cancellationToken);
+            return SendAndDeserializeAsync(HttpMethod.Put, BuildUri(suffix, parameters), null, GetRequiredTypeInfo<T>(), 0, cancellationToken);
+        }
+
+        [RequiresUnreferencedCode("Deserializing arbitrary custom types may require types that cannot be statically analyzed.")]
+        [RequiresDynamicCode("Deserializing arbitrary custom types may require dynamic code generation.")]
+        internal Task<T> PutCustom<T>(string suffix, CancellationToken cancellationToken, params QueryParameter[] parameters)
+        {
+            return SendAndDeserializeCustomAsync<T>(HttpMethod.Put, BuildUri(suffix, parameters), null, 0, cancellationToken);
         }
 
         internal Task<string> Put(string suffix, CancellationToken cancellationToken, int retryCount, params QueryParameter[] parameters)
@@ -139,7 +162,7 @@ namespace TrelloDotNet.Control
 
         internal Task<T> PutWithJsonPayload<T>(string suffix, CancellationToken cancellationToken, string payload, params QueryParameter[] parameters)
         {
-            return SendAndDeserializeAsync<T>(HttpMethod.Put, BuildUri(suffix, parameters), payload, 0, cancellationToken);
+            return SendAndDeserializeAsync(HttpMethod.Put, BuildUri(suffix, parameters), payload, GetRequiredTypeInfo<T>(), 0, cancellationToken);
         }
 
         internal Task<string> PutWithJsonPayload(string suffix, CancellationToken cancellationToken, string payload, int retryCount, params QueryParameter[] parameters)
@@ -149,7 +172,7 @@ namespace TrelloDotNet.Control
 
         internal Task<T> PostWithJsonPayload<T>(string suffix, CancellationToken cancellationToken, string payload, params QueryParameter[] parameters)
         {
-            return SendAndDeserializeAsync<T>(HttpMethod.Post, BuildUri(suffix, parameters), payload, 0, cancellationToken);
+            return SendAndDeserializeAsync(HttpMethod.Post, BuildUri(suffix, parameters), payload, GetRequiredTypeInfo<T>(), 0, cancellationToken);
         }
 
         internal Task<string> PostWithJsonPayload(string suffix, CancellationToken cancellationToken, string payload, int retryCount, params QueryParameter[] parameters)
@@ -162,8 +185,53 @@ namespace TrelloDotNet.Control
             return SendAndReadStringAsync(HttpMethod.Post, BuildNonApiUri(suffix, parameters), payload, retryCount, cancellationToken);
         }
 
-        private async Task<T> SendAndDeserializeAsync<T>(HttpMethod method, Uri uri, string jsonPayload, int retryCount, CancellationToken cancellationToken)
+        private static JsonTypeInfo<T> GetRequiredTypeInfo<T>()
         {
+            JsonTypeInfo typeInfo = TrelloJsonSerializerContext.Default.GetTypeInfo(typeof(T));
+            if (typeInfo is JsonTypeInfo<T> typedInfo)
+            {
+                return typedInfo;
+            }
+
+            throw new NotSupportedException($"Type '{typeof(T).FullName}' is not registered in {nameof(TrelloJsonSerializerContext)}.");
+        }
+
+        private async Task<T> SendAndDeserializeAsync<T>(HttpMethod method, Uri uri, string jsonPayload, JsonTypeInfo<T> typeInfo, int retryCount, CancellationToken cancellationToken)
+        {
+            using (HttpRequestMessage request = CreateRequest(method, uri))
+            {
+                if (jsonPayload != null)
+                {
+                    request.Content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+                }
+
+                await AddCredentialsToHeaderIfNeededAsync(request, cancellationToken).ConfigureAwait(false);
+                using (HttpResponseMessage response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false))
+                {
+                    if (response.StatusCode == HttpStatusCode.OK)
+                    {
+                        using (Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
+                        {
+                            return await JsonSerializer.DeserializeAsync(stream, typeInfo, cancellationToken).ConfigureAwait(false);
+                        }
+                    }
+
+                    string responseContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                    return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, response.Headers.RetryAfter, responseContent, retry => SendAndDeserializeAsync(method, uri, jsonPayload, typeInfo, retry, cancellationToken), retryCount, cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
+
+        [RequiresUnreferencedCode("Deserializing arbitrary custom types may require types that cannot be statically analyzed.")]
+        [RequiresDynamicCode("Deserializing arbitrary custom types may require dynamic code generation.")]
+        private async Task<T> SendAndDeserializeCustomAsync<T>(HttpMethod method, Uri uri, string jsonPayload, int retryCount, CancellationToken cancellationToken)
+        {
+            JsonTypeInfo knownTypeInfo = TrelloJsonSerializerContext.Default.GetTypeInfo(typeof(T));
+            if (knownTypeInfo is JsonTypeInfo<T> typedInfo)
+            {
+                return await SendAndDeserializeAsync(method, uri, jsonPayload, typedInfo, retryCount, cancellationToken).ConfigureAwait(false);
+            }
+
             using (HttpRequestMessage request = CreateRequest(method, uri))
             {
                 if (jsonPayload != null)
@@ -183,7 +251,7 @@ namespace TrelloDotNet.Control
                     }
 
                     string responseContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-                    return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, responseContent, retry => SendAndDeserializeAsync<T>(method, uri, jsonPayload, retry, cancellationToken), retryCount, cancellationToken).ConfigureAwait(false);
+                    return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, response.Headers.RetryAfter, responseContent, retry => SendAndDeserializeCustomAsync<T>(method, uri, jsonPayload, retry, cancellationToken), retryCount, cancellationToken).ConfigureAwait(false);
                 }
             }
         }
@@ -204,7 +272,7 @@ namespace TrelloDotNet.Control
 
                     if (response.StatusCode != HttpStatusCode.OK)
                     {
-                        return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, responseContent, retry => SendAndReadStringAsync(method, uri, jsonPayload, retry, cancellationToken), retryCount, cancellationToken).ConfigureAwait(false);
+                        return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, response.Headers.RetryAfter, responseContent, retry => SendAndReadStringAsync(method, uri, jsonPayload, retry, cancellationToken), retryCount, cancellationToken).ConfigureAwait(false);
                     }
 
                     return responseContent; //Content is assumed JSON
@@ -335,24 +403,47 @@ namespace TrelloDotNet.Control
                     }
 
                     string responseContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-                    return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, responseContent, retry => SendDeleteAsync(uri, retry, cancellationToken), retryCount, cancellationToken).ConfigureAwait(false);
+                    return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, response.Headers.RetryAfter, responseContent, retry => SendDeleteAsync(uri, retry, cancellationToken), retryCount, cancellationToken).ConfigureAwait(false);
                 }
             }
         }
 
-        private async Task<T> PreformRetryIfNeededOrThrow<T>(Uri uri, HttpStatusCode statusCode, string responseContent, Func<int, Task<T>> toRetry, int retryCount, CancellationToken cancellationToken)
+        private async Task<T> PreformRetryIfNeededOrThrow<T>(Uri uri, HttpStatusCode statusCode, RetryConditionHeaderValue retryAfter, string responseContent, Func<int, Task<T>> toRetry, int retryCount, CancellationToken cancellationToken)
         {
             int statusCodeAsInteger = (int)statusCode;
             bool isTooManyRequestsStatusCode = statusCodeAsInteger == 429;
             if ((responseContent.Contains("API_TOKEN_LIMIT_EXCEEDED") || isTooManyRequestsStatusCode) && retryCount <= _client.Options.MaxRetryCountForTokenLimitExceeded)
             {
-                await Task.Delay(TimeSpan.FromSeconds(_client.Options.DelayInSecondsToWaitInTokenLimitExceededRetry), cancellationToken).ConfigureAwait(false);
+                TimeSpan delay = GetRetryDelay(retryAfter);
+                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
                 retryCount++;
                 return await toRetry(retryCount).ConfigureAwait(false);
             }
 
             string errorMessage = MaskCredential(MaskCredential(responseContent, _apiKey), _token);
             throw new TrelloApiException($"{errorMessage} [{statusCodeAsInteger}: {statusCode}]", FormatExceptionUrlAccordingToClientOptions(uri.AbsoluteUri), statusCode);
+        }
+
+        private TimeSpan GetRetryDelay(RetryConditionHeaderValue retryAfter)
+        {
+            if (retryAfter != null)
+            {
+                if (retryAfter.Delta.HasValue && retryAfter.Delta.Value > TimeSpan.Zero)
+                {
+                    return retryAfter.Delta.Value;
+                }
+
+                if (retryAfter.Date.HasValue)
+                {
+                    TimeSpan untilDate = retryAfter.Date.Value - DateTimeOffset.UtcNow;
+                    if (untilDate > TimeSpan.Zero)
+                    {
+                        return untilDate;
+                    }
+                }
+            }
+
+            return TimeSpan.FromSeconds(_client.Options.DelayInSecondsToWaitInTokenLimitExceededRetry);
         }
 
         private static string MaskCredential(string message, string credential)

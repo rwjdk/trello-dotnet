@@ -13,21 +13,21 @@ namespace TrelloDotNet.Model.Search
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.SearchFields.Terms)]
         [JsonInclude]
-        public List<SearchResultOptionsTerms> Terms { get; private set; }
+        public List<SearchResultOptionsTerms> Terms { get; internal set; }
 
         /// <summary>
         /// The different types of things that was searched (Boards, Cards, and/or Organizations)
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.SearchFields.ModelTypes)]
         [JsonInclude]
-        public List<string> ModelTypes { get; private set; }
+        public List<string> ModelTypes { get; internal set; }
 
         /// <summary>
         /// If the search was partial search term matching
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.SearchFields.Partial)]
         [JsonInclude]
-        public bool Partial { get; private set; }
+        public bool Partial { get; internal set; }
     }
 }
 

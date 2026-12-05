@@ -178,14 +178,45 @@ namespace TrelloDotNet.Model.Options.GetCardOptions
                 parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.MemberVotedFields, string.Join(",", MembersVotedFields.Fields)));
             }
 
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Members, IncludeMembers));
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Board, IncludeBoard));
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.List, IncludeList));
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Checklists, IncludeChecklists ? "all" : "none"));
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.PluginData, IncludePluginData));
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Stickers, IncludeStickers));
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.CustomFieldItems, IncludeCustomFieldItems));
-            parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.MembersVoted, IncludeMemberVotes));
+            if (IncludeMembers)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Members, true));
+            }
+
+            if (IncludeBoard)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Board, true));
+            }
+
+            if (IncludeList)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.List, true));
+            }
+
+            if (IncludeChecklists)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Checklists, "all"));
+            }
+
+            if (IncludePluginData)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.PluginData, true));
+            }
+
+            if (IncludeStickers)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Stickers, true));
+            }
+
+            if (IncludeCustomFieldItems)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.CustomFieldItems, true));
+            }
+
+            if (IncludeMemberVotes)
+            {
+                parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.MembersVoted, true));
+            }
 
             switch (IncludeAttachments)
             {
@@ -193,7 +224,6 @@ namespace TrelloDotNet.Model.Options.GetCardOptions
                     parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Attachments, true));
                     break;
                 case GetCardOptionsIncludeAttachments.False:
-                    parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Attachments, false));
                     break;
                 case GetCardOptionsIncludeAttachments.Cover:
                     parameters.Add(new QueryParameter(Constants.TrelloIds.QueryParameterNames.Attachments, "cover"));

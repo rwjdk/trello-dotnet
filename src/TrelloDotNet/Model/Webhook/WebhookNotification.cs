@@ -12,14 +12,14 @@ namespace TrelloDotNet.Model.Webhook
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.ActionFields.Action)]
         [JsonInclude]
-        public WebhookAction Action { get; private set; }
+        public WebhookAction Action { get; internal set; }
 
         /// <summary>
         /// The Webhook that sent the notification
         /// </summary>
         [JsonPropertyName(Constants.TrelloIds.WebhookFields.Webhook)]
         [JsonInclude]
-        public Webhook Webhook { get; private set; }
+        public Webhook Webhook { get; internal set; }
     }
 }
 
