@@ -4,7 +4,7 @@ name: Build
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches: [ "version_2.x" ]
     paths-ignore:
       - 'AGENTS.md'
       - 'Agents.md'
