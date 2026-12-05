@@ -82,7 +82,7 @@ namespace TrelloDotNet.Control
                     await AddCredentialsToHeaderIfNeededAsync(request, cancellationToken).ConfigureAwait(false);
                     using (HttpResponseMessage response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false))
                     {
-                        string responseContent = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                        string responseContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
                         if (response.StatusCode != HttpStatusCode.OK)
                         {
@@ -109,13 +109,13 @@ namespace TrelloDotNet.Control
                     {
                         if (response.StatusCode == HttpStatusCode.OK)
                         {
-                            using (Stream stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                            using (Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
                             {
                                 return await JsonSerializer.DeserializeAsync<T>(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
                             }
                         }
 
-                        string responseContent = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                        string responseContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
                         return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, responseContent, retry => SendAttachmentAndDeserializeAsync<T>(suffix, attachmentFile, retry, cancellationToken, parameters), retryCount, cancellationToken).ConfigureAwait(false);
                     }
                 }
@@ -176,13 +176,13 @@ namespace TrelloDotNet.Control
                 {
                     if (response.StatusCode == HttpStatusCode.OK)
                     {
-                        using (Stream stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                        using (Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
                         {
                             return await JsonSerializer.DeserializeAsync<T>(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
                         }
                     }
 
-                    string responseContent = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    string responseContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
                     return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, responseContent, retry => SendAndDeserializeAsync<T>(method, uri, jsonPayload, retry, cancellationToken), retryCount, cancellationToken).ConfigureAwait(false);
                 }
             }
@@ -200,7 +200,7 @@ namespace TrelloDotNet.Control
                 await AddCredentialsToHeaderIfNeededAsync(request, cancellationToken).ConfigureAwait(false);
                 using (HttpResponseMessage response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false))
                 {
-                    string responseContent = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    string responseContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
                     if (response.StatusCode != HttpStatusCode.OK)
                     {
@@ -334,7 +334,7 @@ namespace TrelloDotNet.Control
                         return null;
                     }
 
-                    string responseContent = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    string responseContent = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
                     return await PreformRetryIfNeededOrThrow(uri, response.StatusCode, responseContent, retry => SendDeleteAsync(uri, retry, cancellationToken), retryCount, cancellationToken).ConfigureAwait(false);
                 }
             }

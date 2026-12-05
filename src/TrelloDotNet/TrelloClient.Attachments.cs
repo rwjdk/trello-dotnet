@@ -140,7 +140,7 @@ namespace TrelloDotNet
                 try
                 {
                     response.EnsureSuccessStatusCode();
-                    Stream stream = await response.Content.ReadAsStreamAsync();
+                    Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken);
                     return new HttpResponseMessageStream(stream, response);
                 }
                 catch

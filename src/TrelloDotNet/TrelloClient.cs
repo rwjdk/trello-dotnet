@@ -28,18 +28,11 @@ namespace TrelloDotNet
 
         private static HttpClient CreateDefaultHttpClient()
         {
-#if NET8_0_OR_GREATER
             SocketsHttpHandler handler = new SocketsHttpHandler
             {
                 AutomaticDecompression = DecompressionMethods.All,
                 PooledConnectionLifetime = TimeSpan.FromMinutes(10)
             };
-#else
-            HttpClientHandler handler = new HttpClientHandler
-            {
-                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
-            };
-#endif
             return new HttpClient(handler);
         }
 
