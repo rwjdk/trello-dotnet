@@ -110,7 +110,13 @@ namespace TrelloDotNet
         /// <returns>The Board object with the specified ID</returns>
         public async Task<Board> GetBoardAsync(string boardId, CancellationToken cancellationToken = default)
         {
-            return await _apiRequestController.Get<Board>(GetUrlBuilder.GetBoard(boardId), cancellationToken);
+            if (Options.OnlyRequestMappedFields)
+            {
+                return await _apiRequestController.Get<Board>(GetUrlBuilder.GetBoard(boardId), cancellationToken,
+                    new QueryParameter(Constants.TrelloIds.QueryParameterNames.Fields, string.Join(",", BoardFields.MappedFields.Fields))).ConfigureAwait(false);
+            }
+
+            return await _apiRequestController.Get<Board>(GetUrlBuilder.GetBoard(boardId), cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -138,18 +144,41 @@ namespace TrelloDotNet
         {
             if (options == null)
             {
-                return await GetBoardAsync(boardId, cancellationToken);
+                return await GetBoardAsync(boardId, cancellationToken).ConfigureAwait(false);
             }
 
             options.AdjustFieldsBasedOnSelectedOptions();
-            Board board = await _apiRequestController.Get<Board>(GetUrlBuilder.GetBoard(boardId), cancellationToken, options.GetParameters());
-            if (options.IncludeCards != GetBoardOptionsIncludeCards.None)
+            BoardFields originalBoardFields = options.BoardFields;
+            CardFields originalCardFields = options.CardFields;
+            try
             {
-                board.Cards = FilterCards(board.Cards, options.CardsFilterConditions);
-                board.Cards = OrderCards(board.Cards, options.CardsOrderBy);
-            }
+                if (Options.OnlyRequestMappedFields)
+                {
+                    if (options.BoardFields == null && !HasAdditionalParameter(options.AdditionalParameters, Constants.TrelloIds.QueryParameterNames.Fields))
+                    {
+                        options.BoardFields = BoardFields.MappedFields;
+                    }
 
-            return board;
+                    if (options.IncludeCards != GetBoardOptionsIncludeCards.None && options.CardFields == null && !HasAdditionalParameter(options.AdditionalParameters, Constants.TrelloIds.QueryParameterNames.CardFields))
+                    {
+                        options.CardFields = CardFields.MappedFields;
+                    }
+                }
+
+                Board board = await _apiRequestController.Get<Board>(GetUrlBuilder.GetBoard(boardId), cancellationToken, options.GetParameters()).ConfigureAwait(false);
+                if (options.IncludeCards != GetBoardOptionsIncludeCards.None)
+                {
+                    board.Cards = FilterCards(board.Cards, options.CardsFilterConditions);
+                    board.Cards = OrderCards(board.Cards, options.CardsOrderBy);
+                }
+
+                return board;
+            }
+            finally
+            {
+                options.BoardFields = originalBoardFields;
+                options.CardFields = originalCardFields;
+            }
         }
 
         /// <summary>
@@ -160,7 +189,13 @@ namespace TrelloDotNet
         /// <returns>A list of Board objects the member can access</returns>
         public async Task<List<Board>> GetBoardsForMemberAsync(string memberId, CancellationToken cancellationToken = default)
         {
-            return await _apiRequestController.Get<List<Board>>(GetUrlBuilder.GetBoardsForMember(memberId), cancellationToken);
+            if (Options.OnlyRequestMappedFields)
+            {
+                return await _apiRequestController.Get<List<Board>>(GetUrlBuilder.GetBoardsForMember(memberId), cancellationToken,
+                    new QueryParameter(Constants.TrelloIds.QueryParameterNames.Fields, string.Join(",", BoardFields.MappedFields.Fields))).ConfigureAwait(false);
+            }
+
+            return await _apiRequestController.Get<List<Board>>(GetUrlBuilder.GetBoardsForMember(memberId), cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -174,10 +209,23 @@ namespace TrelloDotNet
         {
             if (options == null)
             {
-                return await GetBoardsForMemberAsync(memberId, cancellationToken);
+                return await GetBoardsForMemberAsync(memberId, cancellationToken).ConfigureAwait(false);
             }
 
-            return await _apiRequestController.Get<List<Board>>(GetUrlBuilder.GetBoardsForMember(memberId), cancellationToken, options.GetParameters());
+            BoardFields originalBoardFields = options.BoardFields;
+            try
+            {
+                if (Options.OnlyRequestMappedFields && options.BoardFields == null && !HasAdditionalParameter(options.AdditionalParameters, Constants.TrelloIds.QueryParameterNames.Fields))
+                {
+                    options.BoardFields = BoardFields.MappedFields;
+                }
+
+                return await _apiRequestController.Get<List<Board>>(GetUrlBuilder.GetBoardsForMember(memberId), cancellationToken, options.GetParameters()).ConfigureAwait(false);
+            }
+            finally
+            {
+                options.BoardFields = originalBoardFields;
+            }
         }
 
         /// <summary>
@@ -187,8 +235,7 @@ namespace TrelloDotNet
         /// <returns>A list of Board objects accessible to the current token</returns>
         public async Task<List<Board>> GetBoardsCurrentTokenCanAccessAsync(CancellationToken cancellationToken = default)
         {
-            Member tokenMember = await GetTokenMemberAsync(cancellationToken);
-            return await GetBoardsForMemberAsync(tokenMember.Id, cancellationToken);
+            return await GetBoardsForMemberAsync("me", cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -201,11 +248,10 @@ namespace TrelloDotNet
         {
             if (options == null)
             {
-                return await GetBoardsCurrentTokenCanAccessAsync(cancellationToken);
+                return await GetBoardsCurrentTokenCanAccessAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            Member tokenMember = await GetTokenMemberAsync(cancellationToken);
-            return await GetBoardsForMemberAsync(tokenMember.Id, options, cancellationToken);
+            return await GetBoardsForMemberAsync("me", options, cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -216,7 +262,13 @@ namespace TrelloDotNet
         /// <returns>A list of Board objects in the organization</returns>
         public async Task<List<Board>> GetBoardsInOrganizationAsync(string organizationId, CancellationToken cancellationToken = default)
         {
-            return await _apiRequestController.Get<List<Board>>(GetUrlBuilder.GetBoardsInOrganization(organizationId), cancellationToken);
+            if (Options.OnlyRequestMappedFields)
+            {
+                return await _apiRequestController.Get<List<Board>>(GetUrlBuilder.GetBoardsInOrganization(organizationId), cancellationToken,
+                    new QueryParameter(Constants.TrelloIds.QueryParameterNames.Fields, string.Join(",", BoardFields.MappedFields.Fields))).ConfigureAwait(false);
+            }
+
+            return await _apiRequestController.Get<List<Board>>(GetUrlBuilder.GetBoardsInOrganization(organizationId), cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -230,10 +282,23 @@ namespace TrelloDotNet
         {
             if (options == null)
             {
-                return await GetBoardsInOrganizationAsync(organizationId, cancellationToken);
+                return await GetBoardsInOrganizationAsync(organizationId, cancellationToken).ConfigureAwait(false);
             }
 
-            return await _apiRequestController.Get<List<Board>>(GetUrlBuilder.GetBoardsInOrganization(organizationId), cancellationToken, options.GetParameters());
+            BoardFields originalBoardFields = options.BoardFields;
+            try
+            {
+                if (Options.OnlyRequestMappedFields && options.BoardFields == null && !HasAdditionalParameter(options.AdditionalParameters, Constants.TrelloIds.QueryParameterNames.Fields))
+                {
+                    options.BoardFields = BoardFields.MappedFields;
+                }
+
+                return await _apiRequestController.Get<List<Board>>(GetUrlBuilder.GetBoardsInOrganization(organizationId), cancellationToken, options.GetParameters()).ConfigureAwait(false);
+            }
+            finally
+            {
+                options.BoardFields = originalBoardFields;
+            }
         }
 
         /// <summary>
