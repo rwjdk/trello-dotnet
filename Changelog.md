@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-# Unreleased
+## 3.0.0-preview.1 (5th of December 2026)
 #### Special
 - Breaking: Now targets `.NET 10` (`net10.0`) only and drops `.NET Standard 2.0` support.
 - Breaking: Default `TrelloClientOptions.SendCredentialsMode` is now `Header` instead of `QueryString`.
