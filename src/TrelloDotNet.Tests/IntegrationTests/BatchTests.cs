@@ -18,18 +18,27 @@ public class BatchTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Trel
         (List list, Card card) = await AddDummyCardAndList(_boardId);
         Member member = await TrelloClient.GetTokenMemberAsync(cancellationToken: TestCancellationToken);
 
+        BatchRequest memberActions = BatchRequest.GetActionsForMember(member.Id, _ => { });
+        memberActions.Url += "?limit=1";
+
+        // Read memberships before the slower action history queries. Other fixtures
+        // can finish and delete their Organizations while Trello builds a batch.
+        await TrelloClient.ExecuteBatchedRequestAsync(
+        [
+            BatchRequest.GetBoardsForMember(member.Id, _ => Console.Write("")),
+            BatchRequest.GetBoardsForMember(member.Id, new GetBoardOptions(), _ => Console.Write("")),
+        ], cancellationToken: TestCancellationToken);
+
         await TrelloClient.ExecuteBatchedRequestAsync(
         [
             BatchRequest.GetBoard(_boardId, result => b = result.GetData<Board>()),
             BatchRequest.GetBoard(_boardId, new GetBoardOptions(), result => b = result.GetData<Board>()),
             BatchRequest.GetActionsForList(list.Id, _ => Console.Write("")),
-            BatchRequest.GetActionsForMember(member.Id, _ => Console.Write("")),
+            memberActions,
             BatchRequest.GetActionsForOrganization(fixture.OrganizationId, _ => Console.Write("")),
             BatchRequest.GetActionsOnBoard(_boardId, _ => Console.Write("")),
             BatchRequest.GetActionsOnCard(card.Id, _ => Console.Write("")),
             BatchRequest.GetAttachmentsOnCard(card.Id, _ => Console.Write("")),
-            BatchRequest.GetBoardsForMember(member.Id, _ => Console.Write("")),
-            BatchRequest.GetBoardsForMember(member.Id, new GetBoardOptions(), _ => Console.Write("")),
             BatchRequest.GetBoardsInOrganization(fixture.OrganizationId, _ => Console.Write("")),
             BatchRequest.GetBoardsInOrganization(fixture.OrganizationId, new GetBoardOptions(), _ => Console.Write("")),
             BatchRequest.GetCard(card.Id, _ => Console.Write("")),

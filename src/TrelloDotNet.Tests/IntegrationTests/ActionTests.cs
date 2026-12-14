@@ -78,12 +78,18 @@ public class ActionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Tre
         List list = await TrelloClient.AddListAsync(new List(testName, _boardId), cancellationToken: TestCancellationToken);
         Card card = await TrelloClient.AddCardAsync(new AddCardOptions(list.Id, testName), cancellationToken: TestCancellationToken);
         const string newName = testName + "X";
-        await TrelloClient.UpdateCardAsync(card.Id, [CardUpdate.Name(newName)], cancellationToken: TestCancellationToken);
         Member member = await TrelloClient.GetTokenMemberAsync(cancellationToken: TestCancellationToken);
-        List<TrelloAction>? actions = await TrelloClient.GetActionsForMemberAsync(member.Id, new GetActionsOptions
+        await TrelloClient.UpdateCardAsync(card.Id, [CardUpdate.Name(newName)], cancellationToken: TestCancellationToken);
+
+        // Other tests update Cards on this account too. Read the full recent page
+        // and allow the Member activity feed to catch up with the Card update.
+        GetActionsOptions options = new()
         {
             Filter = [WebhookActionTypes.UpdateCard]
-        }, cancellationToken: TestCancellationToken);
+        };
+        List<TrelloAction> actions = await EventuallyAsync(
+            () => TrelloClient.GetActionsForMemberAsync(member.Id, options, cancellationToken: TestCancellationToken),
+            page => page.Any(action => action.Data.Card?.Id == card.Id));
         Assert.Contains(actions, x => x.Type == WebhookActionTypes.UpdateCard && x.Data.Card.Id == card.Id && x.Data.Card.Name == newName && x.Data.Old.Name == testName);
     }
 }

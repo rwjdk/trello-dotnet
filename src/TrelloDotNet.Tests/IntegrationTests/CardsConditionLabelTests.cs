@@ -4,32 +4,22 @@ using TrelloDotNet.Model.Options.GetCardOptions;
 
 namespace TrelloDotNet.Tests.IntegrationTests;
 
-public class CardsConditionLabelTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.TrelloClient), IClassFixture<TestFixtureWithNewBoard>
+[Collection(nameof(CardFilterCollection))]
+public class CardsConditionLabelTests(CardFilterFixture fixture) : TestBase(fixture.TrelloClient)
 {
     private readonly Board _board = fixture.Board!;
 #pragma warning disable xUnit2013 // Do not use equality check to check for collection size.
     [Fact]
     public async Task LabelsFilter()
     {
-        List list1 = await AddDummyList(_board.Id, "List 1");
-        List list2 = await AddDummyList(_board.Id, "List 2");
-        List list3 = await AddDummyList(_board.Id, "List 3");
-
-        Card card1 = await AddDummyCardToList(list1);
-        Card card2 = await AddDummyCardToList(list2);
-        Card card3 = await AddDummyCardToList(list3);
-
-        Label redLabel = await TrelloClient.AddLabelAsync(new Label(_board.Id, "red", "red"), cancellationToken: TestCancellationToken);
-        Label greenLabel = await TrelloClient.AddLabelAsync(new Label(_board.Id, "green", "green"), cancellationToken: TestCancellationToken);
-        Label skyLabel = await TrelloClient.AddLabelAsync(new Label(_board.Id, "sky", "sky"), cancellationToken: TestCancellationToken);
-
-        await TrelloClient.AddLabelsToCardAsync(card1.Id, TestCancellationToken, redLabel.Id, greenLabel.Id);
-        await TrelloClient.AddLabelsToCardAsync(card2.Id, TestCancellationToken, skyLabel.Id, skyLabel.Id);
+        var (card1, card2, card3) = fixture.Cards;
+        var (redLabel, greenLabel, skyLabel) = fixture.Labels;
 
         // ReSharper disable once JoinDeclarationAndInitializer
         List<Card> cards;
 
         //Special *********************************************************************************************************
+        TestSnapshotHandler.BeginSnapshot();
         CardFields cardFields = new CardFields(CardFieldsType.Name);
         cards = await TrelloClient.GetCardsOnBoardAsync(_board.Id, new GetCardOptions
         {

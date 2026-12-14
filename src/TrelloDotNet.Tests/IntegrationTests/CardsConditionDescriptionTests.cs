@@ -4,23 +4,19 @@ using TrelloDotNet.Model.Options.GetCardOptions;
 
 namespace TrelloDotNet.Tests.IntegrationTests;
 
-public class CardsConditionDescriptionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.TrelloClient), IClassFixture<TestFixtureWithNewBoard>
+[Collection(nameof(CardFilterCollection))]
+public class CardsConditionDescriptionTests(CardFilterFixture fixture) : TestBase(fixture.TrelloClient)
 {
     private readonly Board _board = fixture.Board!;
 #pragma warning disable xUnit2013 // Do not use equality check to check for collection size.
     [Fact]
     public async Task DescriptionFilter()
     {
-        List list1 = await AddDummyList(_board.Id, "List 1");
-        List list2 = await AddDummyList(_board.Id, "List 2");
-        List list3 = await AddDummyList(_board.Id, "List 3");
-
-        Card card1 = await AddDummyCardToList(list1, "Name1", "Card 1");
-        Card card2 = await AddDummyCardToList(list2, "Name2", "Card 2");
-        Card card3 = await AddDummyCardToList(list3, "Name3", "Card 3");
+        var (card1, card2, card3) = fixture.ByDescription;
 
         // ReSharper disable once JoinDeclarationAndInitializer
         List<Card> cards;
+        TestSnapshotHandler.BeginSnapshot();
         CardFields cardFields = new CardFields(CardFieldsType.Name, CardFieldsType.Description);
 
         //*********************************************************

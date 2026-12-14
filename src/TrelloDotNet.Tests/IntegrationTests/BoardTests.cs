@@ -124,10 +124,9 @@ public class BoardTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Trel
     {
         //No Cards on the lists
         List<List>? lists = await TrelloClient.GetListsOnBoardAsync(_boardId, cancellationToken: TestCancellationToken);
-        foreach (List list in lists)
-        {
-            Assert.Empty(await TrelloClient.GetCardsInListAsync(list.Id, cancellationToken: TestCancellationToken));
-        }
+        var cardsByList = await Task.WhenAll(lists.Select(list =>
+            TrelloClient.GetCardsInListAsync(list.Id, cancellationToken: TestCancellationToken)));
+        Assert.All(cardsByList, Assert.Empty);
 
         Assert.Empty(await TrelloClient.GetCardsOnBoardAsync(_boardId, cancellationToken: TestCancellationToken));
         Assert.Empty(await TrelloClient.GetCardsOnBoardAsync(_boardId, new GetCardOptions

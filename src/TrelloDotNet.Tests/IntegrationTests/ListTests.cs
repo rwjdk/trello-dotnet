@@ -1,6 +1,5 @@
 using TrelloDotNet.Model;
 using TrelloDotNet.Model.Options;
-using TrelloDotNet.Model.Options.AddCardOptions;
 using TrelloDotNet.Model.Options.GetCardOptions;
 using TrelloDotNet.Model.Options.GetListOptions;
 
@@ -106,9 +105,7 @@ public class ListTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Trell
         string name = Guid.NewGuid().ToString();
         List? addList = await TrelloClient.AddListAsync(new List(name, _boardId), cancellationToken: TestCancellationToken);
         //Add some cards so we can test Archive All Cards In List
-        await TrelloClient.AddCardAsync(new AddCardOptions(addList.Id, "C1"), cancellationToken: TestCancellationToken);
-        await TrelloClient.AddCardAsync(new AddCardOptions(addList.Id, "C2"), cancellationToken: TestCancellationToken);
-        await TrelloClient.AddCardAsync(new AddCardOptions(addList.Id, "C3"), cancellationToken: TestCancellationToken);
+        await AddThreeCardsAsync(addList);
         List<Card>? cardsOnListAfterAdd = await TrelloClient.GetCardsInListAsync(addList.Id, cancellationToken: TestCancellationToken);
         Assert.Equal(3, cardsOnListAfterAdd.Count);
         await TrelloClient.ArchiveAllCardsInListAsync(addList.Id, cancellationToken: TestCancellationToken);
@@ -122,9 +119,7 @@ public class ListTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Trell
         List? sourceList = await TrelloClient.AddListAsync(new List("Source", _boardId), cancellationToken: TestCancellationToken);
         List? targetList = await TrelloClient.AddListAsync(new List("Target", _boardId), cancellationToken: TestCancellationToken);
 
-        Card card1 = await TrelloClient.AddCardAsync(new AddCardOptions(sourceList.Id, "C1"), cancellationToken: TestCancellationToken);
-        Card card2 = await TrelloClient.AddCardAsync(new AddCardOptions(sourceList.Id, "C2"), cancellationToken: TestCancellationToken);
-        Card card3 = await TrelloClient.AddCardAsync(new AddCardOptions(sourceList.Id, "C3"), cancellationToken: TestCancellationToken);
+        var (card1, card2, card3) = await AddThreeCardsAsync(sourceList);
 
         await TrelloClient.MoveCardToListAsync(card2.Id, targetList.Id, cancellationToken: TestCancellationToken);
 
@@ -145,9 +140,7 @@ public class ListTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Trell
         string name = Guid.NewGuid().ToString();
         List? addList = await TrelloClient.AddListAsync(new List(name, _boardId), cancellationToken: TestCancellationToken);
         //Add some cards so we can test Move All Cards In List
-        await TrelloClient.AddCardAsync(new AddCardOptions(addList.Id, "C1"), cancellationToken: TestCancellationToken);
-        await TrelloClient.AddCardAsync(new AddCardOptions(addList.Id, "C2"), cancellationToken: TestCancellationToken);
-        await TrelloClient.AddCardAsync(new AddCardOptions(addList.Id, "C3"), cancellationToken: TestCancellationToken);
+        await AddThreeCardsAsync(addList);
 
         //Add new list to move cards to
         List? listToMoveTo = await TrelloClient.AddListAsync(new List("List to move to", _boardId), cancellationToken: TestCancellationToken);
@@ -161,9 +154,7 @@ public class ListTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Trell
     {
         List list = await AddDummyList(_boardId);
 
-        await AddDummyCardToList(list, "Card 1");
-        await AddDummyCardToList(list, "Card 2");
-        await AddDummyCardToList(list, "Card 3");
+        await AddThreeCardsAsync(list);
 
         List<Card>? cards = await TrelloClient.GetCardsInListAsync(list.Id, new GetCardOptions
         {
@@ -194,5 +185,14 @@ public class ListTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Trell
         Assert.False(listWithOptions.Closed);
         Assert.NotEmpty(listWithOptions.Cards);
         Assert.Contains(listWithOptions.Cards, c => c.Id == card.Id);
+    }
+
+    private async Task<(Card First, Card Second, Card Third)> AddThreeCardsAsync(List list)
+    {
+        Card[] cards = await Task.WhenAll(
+            AddDummyCardToList(list, "C1"),
+            AddDummyCardToList(list, "C2"),
+            AddDummyCardToList(list, "C3"));
+        return (cards[0], cards[1], cards[2]);
     }
 }

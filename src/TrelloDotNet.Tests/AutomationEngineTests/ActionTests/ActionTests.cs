@@ -118,6 +118,14 @@ public class ActionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Tre
 
         await Assert.ThrowsAsync<AutomationException>(async () => await action.PerformActionAsync(WebhookAction.CreateDummy(TrelloClient, WebhookAction.WebhookActionDummyCreationScenario.BoardUpdated), processingResult));
     }
+}
+
+/// <summary>
+/// Tests actions that change stickers, covers and Card fields.
+/// </summary>
+public class CardAppearanceActionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.TrelloClient), IClassFixture<TestFixtureWithNewBoard>
+{
+    private readonly Board _board = fixture.Board!;
 
     [Fact]
     public async Task TestAddStickerToCardAction()
@@ -284,6 +292,14 @@ public class ActionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Tre
 
         await Assert.ThrowsAsync<AutomationException>(async () => await action.PerformActionAsync(WebhookAction.CreateDummy(TrelloClient, WebhookAction.WebhookActionDummyCreationScenario.BoardUpdated), processingResult));
     }
+}
+
+/// <summary>
+/// Tests actions that remove Card data or change Members.
+/// </summary>
+public class CardDataActionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.TrelloClient), IClassFixture<TestFixtureWithNewBoard>
+{
+    private readonly Board _board = fixture.Board!;
 
     [Fact]
     public async Task RemoveCardDataAction()
@@ -402,6 +418,14 @@ public class ActionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Tre
 
         await Assert.ThrowsAsync<AutomationException>(async () => await action.PerformActionAsync(WebhookAction.CreateDummy(TrelloClient, WebhookAction.WebhookActionDummyCreationScenario.BoardUpdated), processingResult));
     }
+}
+
+/// <summary>
+/// Tests Label and comment actions and the stop action.
+/// </summary>
+public class LabelAndCommentActionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.TrelloClient), IClassFixture<TestFixtureWithNewBoard>
+{
+    private readonly Board _board = fixture.Board!;
 
     [Fact]
     public async Task AddLabelsToCardAction()
@@ -490,6 +514,14 @@ public class ActionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Tre
         StopProcessingFurtherAction action = new StopProcessingFurtherAction();
         await Assert.ThrowsAsync<StopProcessingFurtherActionException>(async () => await action.PerformActionAsync(webhookAction, processingResult));
     }
+}
+
+/// <summary>
+/// Tests checklist actions that depend on Labels.
+/// </summary>
+public class ConditionalChecklistActionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.TrelloClient), IClassFixture<TestFixtureWithNewBoard>
+{
+    private readonly Board _board = fixture.Board!;
 
     [Theory]
     [InlineData(true)]

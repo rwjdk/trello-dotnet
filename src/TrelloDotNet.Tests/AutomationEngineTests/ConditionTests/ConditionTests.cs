@@ -14,6 +14,7 @@ public class ConditionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
     [Fact]
     public async Task TestCardFieldCondition()
     {
+        TestSnapshotHandler.BeginSnapshot();
         List? aList = await TrelloClient.AddListAsync(new List(Guid.NewGuid().ToString(), _board.Id), cancellationToken: TestCancellationToken);
         Card? card = await TrelloClient.AddCardAsync(new AddCardOptions(aList.Id, "Some Card"), cancellationToken: TestCancellationToken);
         WebhookAction? webhookAction = WebhookAction.CreateDummy(TrelloClient, WebhookAction.WebhookActionDummyCreationScenario.CardCreated, cardToSimulate: card);
@@ -54,10 +55,19 @@ public class ConditionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
 
         await Assert.ThrowsAsync<AutomationException>(async () => await new CardFieldCondition(CardField.Name, CardFieldConditionConstraint.IsSet).IsConditionMetAsync(WebhookAction.CreateDummy(TrelloClient, WebhookAction.WebhookActionDummyCreationScenario.BoardUpdated)));
     }
+}
+
+/// <summary>
+/// Tests Label and Member conditions.
+/// </summary>
+public class LabelAndMemberConditionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.TrelloClient), IClassFixture<TestFixtureWithNewBoard>
+{
+    private readonly Board _board = fixture.Board!;
 
     [Fact]
     public async Task TestLabelCondition()
     {
+        TestSnapshotHandler.BeginSnapshot();
         List<Label>? labelsOfBoardAsync = await TrelloClient.GetLabelsOfBoardAsync(_board.Id, cancellationToken: TestCancellationToken);
 
         Label label1 = labelsOfBoardAsync[0];
@@ -106,6 +116,7 @@ public class ConditionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
     [Fact]
     public async Task TestMemberCondition()
     {
+        TestSnapshotHandler.BeginSnapshot();
         List<Member>? membersOfBoardAsync = await TrelloClient.GetMembersOfBoardAsync(_board.Id, cancellationToken: TestCancellationToken);
 
         Member member1 = membersOfBoardAsync[0];
@@ -129,10 +140,19 @@ public class ConditionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
 
         await Assert.ThrowsAsync<AutomationException>(async () => await new MemberCondition(MemberConditionConstraint.AllOfThesePresent).IsConditionMetAsync(webhookAction));
     }
+}
+
+/// <summary>
+/// Tests checklist and List conditions.
+/// </summary>
+public class ChecklistAndListConditionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.TrelloClient), IClassFixture<TestFixtureWithNewBoard>
+{
+    private readonly Board _board = fixture.Board!;
 
     [Fact]
     public async Task TestChecklistIncompleteCondition()
     {
+        TestSnapshotHandler.BeginSnapshot();
         List? aList = await TrelloClient.AddListAsync(new List(Guid.NewGuid().ToString(), _board.Id), cancellationToken: TestCancellationToken);
         Card? card = await TrelloClient.AddCardAsync(new AddCardOptions(aList.Id, "Some Card"), cancellationToken: TestCancellationToken);
 
@@ -181,6 +201,7 @@ public class ConditionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
     [Fact]
     public async Task TestListCondition()
     {
+        TestSnapshotHandler.BeginSnapshot();
         List? aList = await TrelloClient.AddListAsync(new List(Guid.NewGuid().ToString(), _board.Id), cancellationToken: TestCancellationToken);
         WebhookAction? webhookActionWithList = WebhookAction.CreateDummy(TrelloClient, WebhookAction.WebhookActionDummyCreationScenario.ListUpdated, listToSimulate: aList);
         await TestListConditionForSpecificWebhookAction(aList, webhookActionWithList);
@@ -220,10 +241,19 @@ public class ConditionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
         ListCondition noneConditionFalseId = new ListCondition(ListConditionConstraint.NoneOfTheseLists, Guid.NewGuid().ToString()) { TreatListNameAsId = false };
         Assert.True(await noneConditionFalseId.IsConditionMetAsync(webhookActionWithList));
     }
+}
+
+/// <summary>
+/// Tests cover and checklist progress conditions.
+/// </summary>
+public class CoverAndChecklistConditionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.TrelloClient), IClassFixture<TestFixtureWithNewBoard>
+{
+    private readonly Board _board = fixture.Board!;
 
     [Fact]
     public async Task TestCardCoverCondition()
     {
+        TestSnapshotHandler.BeginSnapshot();
         List? aList = await TrelloClient.AddListAsync(new List(Guid.NewGuid().ToString(), _board.Id), cancellationToken: TestCancellationToken);
         Card? card = await TrelloClient.AddCardAsync(new AddCardOptions(aList.Id, "Some Card"), cancellationToken: TestCancellationToken);
         WebhookAction? webhookAction = WebhookAction.CreateDummy(TrelloClient, WebhookAction.WebhookActionDummyCreationScenario.CardCreated, cardToSimulate: card);
@@ -253,6 +283,7 @@ public class ConditionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
     [Fact]
     public async Task TestChecklistNotStartedCondition()
     {
+        TestSnapshotHandler.BeginSnapshot();
         List? aList = await TrelloClient.AddListAsync(new List(Guid.NewGuid().ToString(), _board.Id), cancellationToken: TestCancellationToken);
         Card? card = await TrelloClient.AddCardAsync(new AddCardOptions(aList.Id, "Some Card"), cancellationToken: TestCancellationToken);
 
@@ -275,6 +306,7 @@ public class ConditionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
     [Fact]
     public async Task TestChecklistItemsIncompleteCondition()
     {
+        TestSnapshotHandler.BeginSnapshot();
         List? aList = await TrelloClient.AddListAsync(new List(Guid.NewGuid().ToString(), _board.Id), cancellationToken: TestCancellationToken);
         Card? card = await TrelloClient.AddCardAsync(new AddCardOptions(aList.Id, "Some Card"), cancellationToken: TestCancellationToken);
 
@@ -302,6 +334,7 @@ public class ConditionTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
     [Fact]
     public async Task TestChecklistItemsCompleteCondition()
     {
+        TestSnapshotHandler.BeginSnapshot();
         Card card = await AddDummyCard(_board.Id, "TestChecklistItemsCompleteCondition");
 
         WebhookAction? webhookAction = WebhookAction.CreateDummy(TrelloClient, WebhookAction.WebhookActionDummyCreationScenario.CardCreated, cardToSimulate: card);

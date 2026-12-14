@@ -4,26 +4,14 @@ using TrelloDotNet.Model.Options.GetCardOptions;
 
 namespace TrelloDotNet.Tests.IntegrationTests;
 
-public sealed class CreatedCardsFixture : TestFixtureWithNewBoard
-{
-    public IReadOnlyList<Card> Cards { get; private set; } = [];
+/// <summary>
+/// Shares Cards with distinct creation times across filtering and ordering tests.
+/// </summary>
+[CollectionDefinition(nameof(OrderedCardsCollection))]
+public sealed class OrderedCardsCollection : ICollectionFixture<OrderCardsFixture>;
 
-    public override async ValueTask InitializeAsync()
-    {
-        await base.InitializeAsync();
-
-        List list = await AddDummyList(BoardId!, "Created filter");
-        Card first = await AddDummyCardToList(list, "Card 1");
-        await WaitForNextTrelloTimestampAsync(first.Created);
-        Card second = await AddDummyCardToList(list, "Card 2");
-        await WaitForNextTrelloTimestampAsync(second.Created);
-        Card third = await AddDummyCardToList(list, "Card 3");
-
-        Cards = [first, second, third];
-    }
-}
-
-public class CardsConditionCreatedTests(CreatedCardsFixture fixture) : TestBase(fixture.TrelloClient), IClassFixture<CreatedCardsFixture>
+[Collection(nameof(OrderedCardsCollection))]
+public class CardsConditionCreatedTests(OrderCardsFixture fixture) : TestBase(fixture.TrelloClient)
 {
     [Theory]
     [InlineData(CardsConditionDate.AnyOfThese, 1, 0)]

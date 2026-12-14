@@ -350,8 +350,7 @@ public class CardChecklistTests(TestFixtureWithNewBoard fixture) : TestBase(fixt
     [Fact]
     public async Task Checklists()
     {
-        await using TemporaryBoardContext boardContext = await CreateTemporaryBoardAsync(nameof(Checklists));
-        Board boardUnderTest = boardContext.Board;
+        Board boardUnderTest = fixture.Board!;
 
         List? list = await TrelloClient.AddListAsync(new List("List for Card Tests", boardUnderTest.Id), TestCancellationToken);
         Card card = await TrelloClient.AddCardAsync(new AddCardOptions(list.Id, "Card"), TestCancellationToken);
@@ -433,15 +432,31 @@ public class CardChecklistTests(TestFixtureWithNewBoard fixture) : TestBase(fixt
 
 }
 
-public class CardLifecycleTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.TrelloClient), IClassFixture<TestFixtureWithNewBoard>
+/// <summary>
+/// Shares one List across lifecycle tests. Each test creates its own Card.
+/// </summary>
+public sealed class CardLifecycleFixture : TestFixtureWithNewBoard
+{
+    internal string ListId { get; private set; } = null!;
+
+    /// <summary>
+    /// Creates the Board and List for the class.
+    /// </summary>
+    public override async ValueTask InitializeAsync()
+    {
+        await base.InitializeAsync();
+        ListId = (await AddDummyList(BoardId!)).Id;
+    }
+}
+
+public class CardLifecycleTests(CardLifecycleFixture fixture) : TestBase(fixture.TrelloClient), IClassFixture<CardLifecycleFixture>
 {
     private readonly Board _board = fixture.Board!;
 
     [Fact]
     public async Task Delete()
     {
-        List? list = await TrelloClient.AddListAsync(new List("List for Card Tests", _board.Id), cancellationToken: TestCancellationToken);
-        Card card = await TrelloClient.AddCardAsync(new AddCardOptions(list.Id, "Card"), cancellationToken: TestCancellationToken);
+        Card card = await TrelloClient.AddCardAsync(new AddCardOptions(fixture.ListId, "Card"), cancellationToken: TestCancellationToken);
         await TrelloClient.DeleteCardAsync(card.Id, cancellationToken: TestCancellationToken);
         List<Card>? cardsAfterDelete = await TrelloClient.GetCardsOnBoardAsync(_board.Id, cancellationToken: TestCancellationToken);
         Assert.True(cardsAfterDelete.All(x => x.Id != card.Id));
@@ -450,10 +465,8 @@ public class CardLifecycleTests(TestFixtureWithNewBoard fixture) : TestBase(fixt
     [Fact]
     public async Task ArchiveAndReopen()
     {
-        List? list = await TrelloClient.AddListAsync(new List("List for Card Tests", _board.Id), cancellationToken: TestCancellationToken);
-
         //Archive and Reopen
-        Card? cardForArchiveAndReopen = await TrelloClient.AddCardAsync(new AddCardOptions(list.Id, "Card for archive and reopen"), cancellationToken: TestCancellationToken);
+        Card? cardForArchiveAndReopen = await TrelloClient.AddCardAsync(new AddCardOptions(fixture.ListId, "Card for archive and reopen"), cancellationToken: TestCancellationToken);
         Assert.False(cardForArchiveAndReopen.Closed);
 
         Card? archivedCard = await TrelloClient.ArchiveCardAsync(cardForArchiveAndReopen.Id, cancellationToken: TestCancellationToken);
@@ -466,9 +479,8 @@ public class CardLifecycleTests(TestFixtureWithNewBoard fixture) : TestBase(fixt
     [Fact]
     public async Task Dates()
     {
-        List? list = await TrelloClient.AddListAsync(new List("List for Card Tests", _board.Id), cancellationToken: TestCancellationToken);
         //Test: Set dates
-        Card? cardWithDates = await TrelloClient.AddCardAsync(new AddCardOptions(list.Id, "Date Card"), cancellationToken: TestCancellationToken);
+        Card? cardWithDates = await TrelloClient.AddCardAsync(new AddCardOptions(fixture.ListId, "Date Card"), cancellationToken: TestCancellationToken);
         DateTimeOffset testStartDate = new(new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc));
         DateTimeOffset testDueDate = testStartDate.AddDays(2);
 
@@ -488,8 +500,7 @@ public class CardLifecycleTests(TestFixtureWithNewBoard fixture) : TestBase(fixt
     [MemberData(nameof(RecurringDueDateOptions))]
     public async Task SetRecurringDueDateVariations(DueRecurrenceOptions options)
     {
-        List? list = await TrelloClient.AddListAsync(new List("List for Card Tests", _board.Id), cancellationToken: TestCancellationToken);
-        Card card = await TrelloClient.AddCardAsync(new AddCardOptions(list.Id, "Recurring Due Date " + options.Recurrence), cancellationToken: TestCancellationToken);
+        Card card = await TrelloClient.AddCardAsync(new AddCardOptions(fixture.ListId, "Recurring Due Date " + options.Recurrence), cancellationToken: TestCancellationToken);
 
         await TrelloClient.SetRecurringDueDateAsync(card.Id, options, TestCancellationToken);
 
@@ -513,9 +524,8 @@ public class CardLifecycleTests(TestFixtureWithNewBoard fixture) : TestBase(fixt
     [Fact]
     public async Task SetRecurringDueDateUsesExistingDueDateWhenFirstDueDateIsNotProvided()
     {
-        List? list = await TrelloClient.AddListAsync(new List("List for Card Tests", _board.Id), cancellationToken: TestCancellationToken);
         DateTimeOffset existingDueDate = new(new DateTime(2099, 2, 5, 12, 0, 0, DateTimeKind.Utc));
-        Card card = await TrelloClient.AddCardAsync(new AddCardOptions(list.Id, "Recurring Due Date Existing Due")
+        Card card = await TrelloClient.AddCardAsync(new AddCardOptions(fixture.ListId, "Recurring Due Date Existing Due")
         {
             Due = existingDueDate
         }, cancellationToken: TestCancellationToken);
@@ -538,8 +548,7 @@ public class CardLifecycleTests(TestFixtureWithNewBoard fixture) : TestBase(fixt
     [Fact]
     public async Task SetRecurringDueDateSetsDueDateWhenCardHasNoDueDateAndFirstDueDateIsNotProvided()
     {
-        List? list = await TrelloClient.AddListAsync(new List("List for Card Tests", _board.Id), cancellationToken: TestCancellationToken);
-        Card card = await TrelloClient.AddCardAsync(new AddCardOptions(list.Id, "Recurring Due Date No Due"), cancellationToken: TestCancellationToken);
+        Card card = await TrelloClient.AddCardAsync(new AddCardOptions(fixture.ListId, "Recurring Due Date No Due"), cancellationToken: TestCancellationToken);
         DateTimeOffset beforeSet = DateTimeOffset.UtcNow.AddMinutes(-1);
 
         await TrelloClient.SetRecurringDueDateAsync(card.Id, new DueRecurrenceOptions
@@ -761,6 +770,14 @@ public class CardInteractionTests(TestFixtureWithNewBoard fixture) : TestBase(fi
         reactions = await TrelloClient.GetCommentReactionsAsync(comment.Id, cancellationToken: TestCancellationToken);
         Assert.Empty(reactions);
     }
+}
+
+/// <summary>
+/// Tests Card comments and covers.
+/// </summary>
+public class CardCommentTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.TrelloClient), IClassFixture<TestFixtureWithNewBoard>
+{
+    private readonly Board _board = fixture.Board!;
 
     [Fact]
     public async Task Comments()
@@ -794,17 +811,8 @@ public class CardInteractionTests(TestFixtureWithNewBoard fixture) : TestBase(fi
         List<TrelloAction> commentsOnCardAfterDelete = await TrelloClient.GetPagedCommentsOnCardAsync(cardForComments.Id, cancellationToken: TestCancellationToken);
         Assert.Empty(commentsOnCardAfterDelete);
 
-
         List<TrelloAction> allCommentsOnCardAfterDelete = await TrelloClient.GetAllCommentsOnCardAsync(cardForComments.Id, cancellationToken: TestCancellationToken);
         Assert.Empty(allCommentsOnCardAfterDelete);
-
-        for (int i = 0; i < 51; i++)
-        {
-            await TrelloClient.AddCommentAsync(cardForComments.Id, new Comment("Comment " + i), cancellationToken: TestCancellationToken);
-        }
-
-        List<TrelloAction> moreThan50Comments = await TrelloClient.GetAllCommentsOnCardAsync(cardForComments.Id, cancellationToken: TestCancellationToken);
-        Assert.Equal(51, moreThan50Comments.Count);
     }
 
     [Fact]
@@ -844,19 +852,19 @@ public class CardQueryTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
     [Fact]
     public async Task MoveCards()
     {
-        List list1 = await AddDummyList(_board.Id);
-        List list2 = await AddDummyList(_board.Id);
+        // Populate both Lists concurrently, preserving the order within each List.
+        async Task<(List List, Card First, Card Second)> PopulateListAsync()
+        {
+            List list = await AddDummyList(_board.Id);
+            Card first = await AddDummyCardToList(list);
+            Card second = await AddDummyCardToList(list);
+            await AddDummyCardToList(list);
+            return (list, first, second);
+        }
 
-        Card card1 = await AddDummyCardToList(list1);
-        // ReSharper disable once UnusedVariable
-        Card card2 = await AddDummyCardToList(list1);
-        // ReSharper disable once UnusedVariable
-        Card card3 = await AddDummyCardToList(list1);
-
-        Card card4 = await AddDummyCardToList(list2);
-        Card card5 = await AddDummyCardToList(list2);
-        // ReSharper disable once UnusedVariable
-        Card card6 = await AddDummyCardToList(list2);
+        var lists = await Task.WhenAll(PopulateListAsync(), PopulateListAsync());
+        var (list1, card1, _) = lists[0];
+        var (list2, card4, card5) = lists[1];
 
         await TrelloClient.MoveCardToListAsync(card1.Id, list2.Id, new MoveCardToListOptions
         {
@@ -888,9 +896,7 @@ public class CardQueryTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
     {
         List list1 = await AddDummyList(_board.Id);
 
-        await AddDummyCardToList(list1);
-        await AddDummyCardToList(list1);
-        await AddDummyCardToList(list1);
+        await Task.WhenAll(AddDummyCardToList(list1), AddDummyCardToList(list1), AddDummyCardToList(list1));
 
         List<Card>? cards = await TrelloClient.GetCardsOnBoardAsync(_board.Id, new GetCardOptions
         {
@@ -962,12 +968,13 @@ public class CardQueryTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
     {
         List list1 = await AddDummyList(_board.Id);
 
-        await AddDummyCardToList(list1);
-        await AddDummyCardToList(list1);
-        await AddDummyCardToList(list1);
-
         Member tokenMemberAsync = await TrelloClient.GetTokenMemberAsync(cancellationToken: TestCancellationToken);
-        List<Card>? cards = await TrelloClient.GetCardsForMemberAsync(tokenMemberAsync.Id, new GetCardOptions
+        Card assigned = await TrelloClient.AddCardAsync(new AddCardOptions(list1.Id, Guid.NewGuid().ToString())
+        {
+            MemberIds = [tokenMemberAsync.Id]
+        }, TestCancellationToken);
+
+        GetCardOptions options = new GetCardOptions
         {
             Filter = CardsFilter.Open,
             BoardFields = new BoardFields(BoardFieldsType.Name),
@@ -993,8 +1000,11 @@ public class CardQueryTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
             MembersVotedFields = MemberFields.All,
             Since = "",
             StickerFields = StickerFields.All
-        }, cancellationToken: TestCancellationToken);
+        };
 
+        List<Card> cards = await TestSnapshotHandler.WithStableBoardsAsync(
+            () => TrelloClient.GetCardsForMemberAsync(tokenMemberAsync.Id, options, cancellationToken: TestCancellationToken), TestCancellationToken);
+        Assert.Contains(cards, card => card.Id == assigned.Id);
         foreach (Card card in cards)
         {
             Assert.NotNull(card.List);
@@ -1008,10 +1018,33 @@ public class CardQueryTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.
 
 }
 
-public class CardBoardTransferTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.TrelloClient), IClassFixture<TestFixtureWithNewBoard>
+/// <summary>
+/// Creates the source List, Member reference and Labels once for the Card move scenarios.
+/// </summary>
+public sealed class CardTransferFixture : TestFixtureWithNewBoard
 {
-    private readonly Board _board = fixture.Board!;
+    internal string ListId { get; private set; } = null!;
+    internal string MemberId { get; private set; } = null!;
+    internal Label[] Labels { get; private set; } = [];
 
+    /// <summary>
+    /// Prepares a source Board whose named Labels are absent on each destination Board.
+    /// </summary>
+    public override async ValueTask InitializeAsync()
+    {
+        await base.InitializeAsync();
+        ListId = (await AddDummyList(BoardId!)).Id;
+        MemberId = (await TrelloClient.GetMembersOfBoardAsync(BoardId!, cancellationToken: TestCancellationToken)).First().Id;
+        Labels = await Task.WhenAll(new[] { "red", "green" }.Select(color =>
+            TrelloClient.AddLabelAsync(new Label(BoardId!, Guid.NewGuid().ToString(), color), cancellationToken: TestCancellationToken)));
+    }
+}
+
+/// <summary>
+/// Tests moving Cards between Boards with different migration options.
+/// </summary>
+public class CardBoardTransferTests(CardTransferFixture fixture) : TestBase(fixture.TrelloClient), IClassFixture<CardTransferFixture>
+{
     [Theory]
     [InlineData(false, false, MoveCardToBoardOptionsLabelOptions.MigrateToLabelsOfSameNameAndColorAndCreateMissing, MoveCardToBoardOptionsMemberOptions.KeepMembersAlsoOnNewBoardAndRemoveRest)]
     [InlineData(true, true, MoveCardToBoardOptionsLabelOptions.MigrateToLabelsOfSameNameAndColorAndCreateMissing, MoveCardToBoardOptionsMemberOptions.KeepMembersAlsoOnNewBoardAndRemoveRest)]
@@ -1020,32 +1053,29 @@ public class CardBoardTransferTests(TestFixtureWithNewBoard fixture) : TestBase(
     [InlineData(true, true, MoveCardToBoardOptionsLabelOptions.RemoveAllLabelsOnCard, MoveCardToBoardOptionsMemberOptions.RemoveAllMembersOnCard)]
     public async Task MoveCardToBoard(bool removeDueDate, bool removeStartDate, MoveCardToBoardOptionsLabelOptions labelOptions, MoveCardToBoardOptionsMemberOptions memberOptions)
     {
-        List<Card>? existingCards = await TrelloClient.GetCardsOnBoardAsync(_board.Id, cancellationToken: TestCancellationToken);
-        foreach (Card existingCard in existingCards)
-        {
-            await TrelloClient.DeleteCardAsync(existingCard.Id, cancellationToken: TestCancellationToken);
-        }
-
         Board board = new Board("UnitTestBoard-" + Guid.NewGuid().ToString())
         {
-            OrganizationId = _board.OrganizationId
+            OrganizationId = fixture.OrganizationId
         };
         Board secondBoard = await TrelloClient.AddBoardAsync(board, cancellationToken: TestCancellationToken);
-
-        List list1 = await AddDummyList(_board.Id);
         List list2 = await AddDummyList(secondBoard.Id);
 
-        Member? member = (await TrelloClient.GetMembersOfBoardAsync(_board.Id, cancellationToken: TestCancellationToken)).First();
-        List<Label>? allLabelsOnBoard = await TrelloClient.GetLabelsOfBoardAsync(_board.Id, cancellationToken: TestCancellationToken);
-        foreach (Label label in allLabelsOnBoard)
+        Label? matchingLabel = null;
+        if (labelOptions == MoveCardToBoardOptionsLabelOptions.MigrateToLabelsOfSameNameAndColorAndRemoveMissing)
         {
-            label.Name = Guid.NewGuid().ToString();
-            await TrelloClient.UpdateLabelAsync(label, cancellationToken: TestCancellationToken);
+            Label source = fixture.Labels[0];
+            matchingLabel = await TrelloClient.AddLabelAsync(new Label(secondBoard.Id, source.Name, source.Color), cancellationToken: TestCancellationToken);
         }
 
-        Card card1 = await AddDummyCardToList(list1, start: DateTimeOffset.UtcNow, due: DateTimeOffset.UtcNow.AddDays(1));
-        await TrelloClient.AddMembersToCardAsync(card1.Id, TestCancellationToken, member.Id);
-        await TrelloClient.AddLabelsToCardAsync(card1.Id, TestCancellationToken, allLabelsOnBoard.Select(x => x.Id).ToArray());
+        Card card1 = await TrelloClient.AddCardAsync(new AddCardOptions(fixture.ListId, Guid.NewGuid().ToString())
+        {
+            Start = DateTimeOffset.UtcNow,
+            Due = DateTimeOffset.UtcNow.AddDays(1),
+            MemberIds = [fixture.MemberId],
+            LabelIds = fixture.Labels.Select(label => label.Id).ToList()
+        }, TestCancellationToken);
+        Assert.Equal(fixture.Labels.Length, card1.LabelIds.Count);
+        Assert.Contains(fixture.MemberId, card1.MemberIds);
 
         await TrelloClient.MoveCardToBoardAsync(card1.Id, secondBoard.Id, new MoveCardToBoardOptions
         {
@@ -1064,19 +1094,36 @@ public class CardBoardTransferTests(TestFixtureWithNewBoard fixture) : TestBase(
         Assert.Equal(card1.Id, card.Id);
         Assert.True(removeDueDate ? card.Due == null : card.Due != null);
         Assert.True(removeStartDate ? card.Start == null : card.Start != null);
-        switch (labelOptions)
+        if (memberOptions == MoveCardToBoardOptionsMemberOptions.RemoveAllMembersOnCard)
         {
-            case MoveCardToBoardOptionsLabelOptions.MigrateToLabelsOfSameNameAndColorAndCreateMissing:
-                Assert.Equal(allLabelsOnBoard.Count, card.LabelIds.Count);
-                break;
-            case MoveCardToBoardOptionsLabelOptions.MigrateToLabelsOfSameNameAndRemoveMissing:
-                Assert.Equal(allLabelsOnBoard.Count, card.LabelIds.Count);
-                break;
-            case MoveCardToBoardOptionsLabelOptions.RemoveAllLabelsOnCard:
-                Assert.Empty(card.LabelIds);
-                break;
+            Assert.Empty(card.MemberIds);
+        }
+        else
+        {
+            Assert.Contains(fixture.MemberId, card.MemberIds);
+        }
+
+        if (matchingLabel != null)
+        {
+            Assert.Equal(matchingLabel.Id, Assert.Single(card.LabelIds));
+        }
+        else if (labelOptions == MoveCardToBoardOptionsLabelOptions.RemoveAllLabelsOnCard)
+        {
+            Assert.Empty(card.LabelIds);
+        }
+        else
+        {
+            Assert.Equal(fixture.Labels.Length, card.LabelIds.Count);
         }
     }
+}
+
+/// <summary>
+/// Tests mirroring Cards and creating Cards from templates.
+/// </summary>
+public class CardMirrorAndTemplateTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.TrelloClient), IClassFixture<TestFixtureWithNewBoard>
+{
+    private readonly Board _board = fixture.Board!;
 
     [Fact]
     public async Task MirrorCard()

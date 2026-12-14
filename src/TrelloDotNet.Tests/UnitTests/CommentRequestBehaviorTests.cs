@@ -96,6 +96,42 @@ public class CommentRequestBehaviorTests
         Assert.Equal(1, handler.Calls);
     }
 
+    /// <summary>
+    /// Checks that pagination reads past the first 50 comments and stops at the empty page.
+    /// </summary>
+    [Fact]
+    public async Task GetAllCommentsReadsEveryPageAsync()
+    {
+        using CommentPageHandler handler = new();
+        using HttpClient httpClient = new(handler);
+        TrelloClient client = new("key", "token", httpClient: httpClient);
+
+        var comments = await client.GetAllCommentsOnCardAsync("cardId", TestContext.Current.CancellationToken);
+
+        Assert.Equal(Enumerable.Range(0, 51).Select(i => i.ToString()), comments.Select(comment => comment.Id));
+        Assert.Equal(3, handler.PagesRead);
+    }
+
+    private sealed class CommentPageHandler : HttpMessageHandler
+    {
+        internal int PagesRead { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.Equal("/1/cards/cardId/actions", request.RequestUri!.AbsolutePath);
+            string[] query = request.RequestUri.Query.TrimStart('?').Split('&');
+            Assert.Contains("filter=commentCard", query);
+            Assert.Contains($"page={PagesRead}", query);
+            Assert.InRange(PagesRead, 0, 2);
+            var page = Enumerable.Range(0, 51).Skip(50 * PagesRead++).Take(50).Select(i => new { id = i.ToString() });
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(page), Encoding.UTF8, "application/json")
+            });
+        }
+    }
+
     private static Task<TrelloAction> SendCommentAsync(TrelloClient client, bool update, string text, CancellationToken cancellationToken)
     {
         if (!update)

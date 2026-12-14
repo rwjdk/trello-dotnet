@@ -25,43 +25,39 @@ public abstract class TestBase
         TrelloClient = trelloClient;
     }
 
-    private TrelloClient GetClient()
+    private sealed record Credential(string Key, string Token, HttpClient HttpClient);
+
+    private static readonly Lazy<Credential[]> Credentials = new(LoadCredentials);
+    private static int _nextCredential = -1;
+
+    private static TrelloClient GetClient()
     {
-        try
+        var credentials = Credentials.Value;
+        int index = Interlocked.Increment(ref _nextCredential) % credentials.Length;
+        return CreateClient(credentials[index]);
+    }
+
+    private static Credential[] LoadCredentials()
+    {
+        IConfigurationRoot config = new ConfigurationBuilder().AddUserSecrets<TestBase>().Build();
+        List<Credential> pairs = [];
+        for (int i = 1; i <= 10; i++)
         {
-            IConfigurationRoot config = new ConfigurationBuilder()
-                .AddUserSecrets<TestBase>()
-                .Build();
-
-            List<TrelloClient> clients = [];
-            string? apiKey = GetSetting(config, "TrelloApiKey");
-            string? token = GetSetting(config, "TrelloToken");
-            if (!string.IsNullOrWhiteSpace(apiKey) && !string.IsNullOrWhiteSpace(token))
+            string suffix = i == 1 ? string.Empty : i.ToString();
+            string? key = GetSetting(config, "TrelloApiKey" + suffix);
+            string? token = GetSetting(config, "TrelloToken" + suffix);
+            if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(token))
             {
-                clients.Add(CreateClient(apiKey, token));
+                pairs.Add(new Credential(key, token, CreateHttpClient()));
             }
-
-            for (int i = 1; i < 10; i++)
-            {
-                apiKey = GetSetting(config, "TrelloApiKey" + (i + 1));
-                token = GetSetting(config, "TrelloToken" + (i + 1));
-                if (!string.IsNullOrWhiteSpace(apiKey) && !string.IsNullOrWhiteSpace(token))
-                {
-                    clients.Add(CreateClient(apiKey, token));
-                }
-            }
-
-            if (clients.Count == 0)
-            {
-                throw new InvalidOperationException("No complete Trello API key and token pairs were configured.");
-            }
-
-            return clients[Random.Shared.Next(clients.Count)];
         }
-        catch (Exception exception)
+
+        if (pairs.Count == 0)
         {
-            throw new InvalidOperationException("In order to run integration tests you need to add user secrets 'TrelloApiKey' and 'TrelloToken' (both strings). See more here: https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-7.0&tabs=windows#manage-user-secrets-with-visual-studio", exception);
+            throw new InvalidOperationException("Set TrelloApiKey and TrelloToken in user secrets or environment variables to run integration tests.");
         }
+
+        return pairs.ToArray();
     }
 
     private static string? GetSetting(IConfiguration configuration, string name)
@@ -69,16 +65,18 @@ public abstract class TestBase
         return Environment.GetEnvironmentVariable(name) ?? configuration[name];
     }
 
-    private static readonly HttpClient SharedTestHttpClient = new(new SocketsHttpHandler
+    // Bound concurrent requests per token even when only one credential is configured.
+    private static HttpClient CreateHttpClient() => new(new TestSnapshotHandler(new SocketsHttpHandler
     {
+        MaxConnectionsPerServer = 4,
         AutomaticDecompression = DecompressionMethods.All,
         PooledConnectionLifetime = TimeSpan.FromMinutes(10)
-    })
+    }))
     {
         Timeout = TimeSpan.FromMinutes(5)
     };
 
-    private static TrelloClient CreateClient(string apiKey, string token)
+    private static TrelloClient CreateClient(Credential credential)
     {
         TrelloClientOptions trelloClientOptions = new TrelloClientOptions
         {
@@ -86,7 +84,7 @@ public abstract class TestBase
             DelayInSecondsToWaitInTokenLimitExceededRetry = 3
         };
 
-        return new TrelloClient(apiKey, token, trelloClientOptions, SharedTestHttpClient);
+        return new TrelloClient(credential.Key, credential.Token, trelloClientOptions, credential.HttpClient);
     }
 
     protected async Task<T> EventuallyAsync<T>(Func<Task<T>> action, Func<T, bool> condition, TimeSpan? timeout = null)

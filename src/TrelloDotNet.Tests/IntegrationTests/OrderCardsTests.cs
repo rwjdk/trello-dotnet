@@ -23,7 +23,8 @@ public sealed class OrderCardsFixture : TestFixtureWithNewBoard
     }
 }
 
-public class OrderCardsTests(OrderCardsFixture fixture) : TestBase(fixture.TrelloClient), IClassFixture<OrderCardsFixture>
+[Collection(nameof(OrderedCardsCollection))]
+public class OrderCardsTests(OrderCardsFixture fixture) : TestBase(fixture.TrelloClient)
 {
     [Theory]
     [InlineData(CardsOrderBy.CreateDateAsc, 0, 1, 2)]

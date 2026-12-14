@@ -34,7 +34,8 @@ public class TokenTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Trel
     [Fact]
     public async Task GetCurrentTokenMembershipsAsync()
     {
-        TokenMembershipOverview memberships = await TrelloClient.GetCurrentTokenMembershipsAsync(cancellationToken: TestCancellationToken);
+        TokenMembershipOverview memberships = await TestSnapshotHandler.WithStableBoardsAsync(
+            () => TrelloClient.GetCurrentTokenMembershipsAsync(cancellationToken: TestCancellationToken), TestCancellationToken);
         Assert.NotNull(memberships);
         Assert.NotEmpty(memberships.OrganizationMemberships);
         Assert.Contains(memberships.OrganizationMemberships, pair => pair.Key.Id == _board.OrganizationId);
@@ -45,14 +46,14 @@ public class TokenTests(TestFixtureWithNewBoard fixture) : TestBase(fixture.Trel
     [Fact]
     public async Task GetCurrentTokenMembershipsAsyncWithOptions()
     {
-        TokenMembershipOverview memberships = await TrelloClient.GetCurrentTokenMembershipsAsync(new GetBoardOptions
+        TokenMembershipOverview memberships = await TestSnapshotHandler.WithStableBoardsAsync(() => TrelloClient.GetCurrentTokenMembershipsAsync(new GetBoardOptions
         {
             BoardFields = new BoardFields(BoardFieldsType.Name),
             Filter = GetBoardOptionsFilter.Open
         }, new GetOrganizationOptions
         {
             OrganizationFields = OrganizationFields.All
-        }, TestCancellationToken);
+        }, TestCancellationToken), TestCancellationToken);
 
         Assert.NotNull(memberships);
         Assert.Contains(memberships.OrganizationMemberships, pair => pair.Key.Id == _board.OrganizationId);
